@@ -7,9 +7,11 @@ name: Instagram Saturday story (posted Friday 3 PM)
 
 on:
   schedule:
-    - cron: '0 19 * * 5'    # UTC; the "Decide" step only posts on Friday between 3 and 6 PM New York time,
+    - cron: '0 19 * * 5'    # UTC; the "Decide" step posts from Friday 3 PM to Saturday 7 AM New York time,
     - cron: '0 20 * * 5'    # so this covers both daylight (3 PM = 19:00 UTC) and standard time (3 PM = 20:00 UTC).
-    - cron: '0 21 * * 5'    # Extra runs skip once posted (GitHub often starts scheduled runs late).
+    - cron: '0 21 * * 5'    # Extra runs skip once posted (GitHub often starts scheduled runs late —
+    - cron: '0 23 * * 5'    #  in Nov 2026 they started 5-6 hours late, after the old 3-6 PM window, so
+    - cron: '0 2 * * 6'     #  nothing posted). Window is now Friday 3 PM to Saturday 7 AM New York.
   workflow_dispatch:
     inputs:
       mode:
@@ -43,7 +45,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
             H=$(TZ=America/New_York date +%-H); D=$(TZ=America/New_York date +%u)
-            if [ "$D" = "5" ] && [ "$H" -ge 15 ] && [ "$H" -lt 18 ]; then echo "mode=post" >> "$GITHUB_OUTPUT"; else echo "mode=skip" >> "$GITHUB_OUTPUT"; fi
+            if { [ "$D" = "5" ] && [ "$H" -ge 15 ]; } || { [ "$D" = "6" ] && [ "$H" -lt 7 ]; }; then echo "mode=post" >> "$GITHUB_OUTPUT"; else echo "mode=skip" >> "$GITHUB_OUTPUT"; fi
           else
             echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
           fi
