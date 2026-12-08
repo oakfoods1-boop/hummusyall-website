@@ -3,8 +3,8 @@
   "markets": [
     { "id": "eno-river", "address": "144 E Margaret Ln, Hillsborough, NC 27278", "sheetName": "Eno River", "name": "Eno River Farmers Market", "town": "Hillsborough, NC", "color": "#3AAA60",
       "lat": 36.0754, "lng": -79.0997, "day": 6,
-      "hours": ["Apr–Dec: Saturdays 8am – 12pm", "Jan–Mar: Saturdays 10am – 12pm"],
-      "times": [{ "weekday": 6, "months": [4, 5, 6, 7, 8, 9, 10, 11, 12], "hours": "8:00 AM – 12:00 PM" }, { "weekday": 6, "months": [1, 2, 3], "hours": "10:00 AM – 12:00 PM" }] },
+      "hours": ["Apr–Nov: Saturdays 8am – 12pm", "Dec–Mar: Saturdays 9am – 12pm"],
+      "times": [{ "weekday": 6, "months": [4, 5, 6, 7, 8, 9, 10, 11], "hours": "8:00 AM – 12:00 PM" }, { "weekday": 6, "months": [12, 1, 2, 3], "hours": "9:00 AM – 12:00 PM" }] },
     { "id": "midtown", "address": "4191 Main at North Hills St, Raleigh, NC 27609", "place": "North Hills", "sheetName": "Midtown Raleigh", "storyTown": "North Hills, Raleigh", "name": "Midtown Farmers Market", "town": "Raleigh, NC", "color": "#E07B39",
       "lat": 35.8638, "lng": -78.6411, "day": 6,
       "hours": ["Saturdays 8am – 12pm", "Seasonal: Apr 11 – Oct 31"],
