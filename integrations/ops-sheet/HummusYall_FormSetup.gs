@@ -1,7 +1,5 @@
 /**
  * Hummus Y'all — market operations sheet + after-market report form
- * Version 8 (12/14/2026): Halva replaces Garlic aioli as the middle side column (Plan M, market tabs,
- * form question, Responses L, Results H/I, order tabs O). The first "Update this week" renames it everywhere.
  * Version 7 (10/17/2026): a website delivery marked "Delivered" on the orders page gets its Done box
  * ticked automatically on the next sync (manual Done ticks are still kept).
  * Version 6 (10/14/2026): website orders (hummusyall.com) flow into the Pickups / Deliveries tabs
@@ -27,7 +25,7 @@
  */
 
 var BOWLS = ['Sabich', 'Caramelized Onions', 'Chickpeas', 'Cauliflower', 'Mushrooms', 'Green Schug'];
-var SIDES = ['Schug side', 'Halva', 'Baba ganoush'];   // Halva took Garlic aioli's place 12/14/2026
+var SIDES = ['Schug side', 'Garlic aioli', 'Baba ganoush'];
 
 // Where things live in the sheet
 var MAX_MARKETS = 15;
@@ -53,7 +51,7 @@ var ORDERS = {
     { re: /^hummus with (green )?schug/, col: 'Green Schug' },
     { re: /green stuff/, col: 'Schug side' },
     { re: /baba/, col: 'Baba ganoush' },
-    { re: /halva/, col: 'Halva' },
+    { re: /aioli/, col: 'Garlic aioli' },
     { re: /schug/, col: 'Schug side' },
     { re: /pita/, col: 'Pitas' }
   ]
@@ -114,7 +112,6 @@ function updateWeek() {
     return;
   }
   ensureRowDates_();
-  ensureHalva_();
   applyPlanDropdowns_();
   var form = getForm_();
   var tz = ss.getSpreadsheetTimeZone();
@@ -361,7 +358,7 @@ function writeResultsFormulas_(sh) {
       ifB('Plan!$J' + p),                                          // D Bowls collected
       '=IF(' + V + '="","",SUM(INDEX(' + R + '$E$2:$J$2000,' + V + ',0)))', // E Bowls returned
       ifB('Plan!$L' + p), resp('K'),                               // F,G Schug side
-      ifB('Plan!$M' + p), resp('L'),                               // H,I Halva
+      ifB('Plan!$M' + p), resp('L'),                               // H,I Garlic aioli
       ifB('Plan!$N' + p), resp('M'),                               // J,K Baba ganoush
       resp('N'), resp('O'), resp('P'),                             // L Donated, M Bowls for tokens, N Tokens
       ifB('Plan!$C' + p),                                          // O Starting cash
@@ -900,42 +897,6 @@ function ensureRowDates_() {
     if (sh) buildMarketTab_(sh, m);
   });
   props.setProperty('ROW_DATES', '1');
-}
-
-// ======================================================================
-// Halva replaces Garlic aioli (12/14/2026). Runs once, from "Update this week": renames the
-// column headers, the form question and the market tab rows. Numbers already in that column stay.
-// ======================================================================
-function ensureHalva_() {
-  var props = PropertiesService.getDocumentProperties();
-  if (props.getProperty('SIDE_HALVA') === '1') return;
-  var OLD = /garlic aioli/i, NEW = 'Halva';
-  var ss = SpreadsheetApp.getActive();
-  var heads = [[PLAN.sheet, PLAN.firstRow - 1], [RESULTS.sheet, RESULTS.firstRow - 1], [RESP_SHEET, 1],
-               [ORDERS.pickupTab, ORDERS.firstRow - 1], [ORDERS.deliveryTab, ORDERS.firstRow - 1]];
-  heads.forEach(function (h) {
-    var sh = ss.getSheetByName(h[0]);
-    if (!sh || sh.getLastColumn() < 1) return;
-    var rng = sh.getRange(h[1], 1, 1, sh.getLastColumn());
-    var vals = rng.getValues()[0], forms = rng.getFormulas()[0];
-    vals.forEach(function (v, c) {
-      if (!forms[c] && OLD.test(String(v))) sh.getRange(h[1], c + 1).setValue(String(v).replace(OLD, NEW));
-    });
-  });
-  try {
-    var form = getForm_();
-    var items = form.getItems(), done = false;
-    items.forEach(function (it) { if (it.getTitle() === retTitle(NEW)) done = true; });
-    if (!done) items.forEach(function (it) {
-      if (OLD.test(it.getTitle())) it.setTitle(it.getTitle().replace(OLD, NEW));
-    });
-  } catch (e) { /* no form yet: setupForm makes the Halva question */ }
-  var catalog = readMarkets_();
-  catalog.names.forEach(function (m) {
-    var sh = ss.getSheetByName(catalog.tabOf[m]);
-    if (sh) buildMarketTab_(sh, m);
-  });
-  props.setProperty('SIDE_HALVA', '1');
 }
 
 // ======================================================================
