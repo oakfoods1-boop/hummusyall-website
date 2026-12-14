@@ -20,8 +20,10 @@
       "description": "Hot peppers, cilantro and garlic. Our most-asked-for topping, now by the jar." },
     { "id": "baba-ganoush", "plan": "Baba ganoush", "name": "Baba Ganoush", "subtitle": "Roasted eggplant with tahini", "size": "8 oz", "price": 8, "image": "label-baba", "available": true, "isNew": true,
       "description": "Smoky roasted eggplant, tahini, garlic and a touch of sumac." },
-    { "id": "garlic-aioli", "plan": "Garlic aioli", "name": "Garlic Aioli", "subtitle": "Made with avocado oil", "size": "8 oz", "price": 8, "image": "label-aioli", "available": true, "isNew": true,
+    { "id": "garlic-aioli", "plan": "Garlic aioli", "name": "Garlic Aioli", "subtitle": "Made with avocado oil", "size": "8 oz", "price": 8, "image": "label-aioli", "available": false, "isNew": true,
       "description": "Garlic, avocado oil, lemon and salt. Creamy, bright, and egg-free." },
+    { "id": "pistachio-halva", "plan": "Halva", "name": "Pistachio Halva", "subtitle": "Sweet tahini treat", "size": "4 oz", "price": 10, "image": "halva-pistachio", "available": true, "isNew": true,
+      "description": "Our classic pistachio halva, cut into 8 bite-size cubes. A sweet finish to any bowl." },
     { "id": "pita", "name": "Extra pita", "subtitle": "Warm, authentic pita", "size": "", "price": 2, "image": "pita", "available": true, "isNew": false,
       "description": "Every bowl already comes with pita. Add more here." }
   ]
