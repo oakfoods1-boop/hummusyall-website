@@ -86,6 +86,9 @@ async function checkout({ request, env, waitUntil }, body) {
       if (short.length) parts.push('we only have ' + short.map((i) => `${left(i.item.id)} × ${i.item.name}`).join(' and ') + ' left');
       return json({ error: `Sorry, ${parts.join(', and ')}. Please change your order.`, remaining: rem, unlimited: extras.unlimited || [] }, 409);
     }
+    if (extras.holiday && extras.holiday.deliveryOnly && mode === 'pickup') {
+      return json({ error: 'Orders for that day are delivery only. Please choose delivery.' }, 400);
+    }
     date = asked;
     windowText = extras.window;
   } else {

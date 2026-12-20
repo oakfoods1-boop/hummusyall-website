@@ -87,7 +87,7 @@
     bar.classList.add('announce-extra');
     if (x.holiday) {
       var sd = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
-      bar.innerHTML = '<strong>' + escapeHtml(x.holiday.name || 'Holiday') + ' preorders: ' + escapeHtml(x.days.length > 1 ? sd(x.days[0]) + ' – ' + sd(x.days[x.days.length - 1]) : sd(x.days[0])) + '!</strong> Pickup or delivery' +
+      bar.innerHTML = '<strong>' + escapeHtml(x.holiday.name || 'Holiday') + ' preorders: ' + escapeHtml(x.days.length > 1 ? sd(x.days[0]) + ' – ' + sd(x.days[x.days.length - 1]) : sd(x.days[0])) + '!</strong> ' + (x.holiday.deliveryOnly ? 'Delivery' : 'Pickup or delivery') +
         (x.holiday.discountPercent ? ' · ' + x.holiday.discountPercent + '% off every order, taken off automatically' : '') + ' · <a href="/order/">Order now</a>';
       return;
     }
@@ -199,6 +199,10 @@
       }).join('');
     };
     var render = function () {
+      var dOnly = isExtra() && extras.holiday && extras.holiday.deliveryOnly;
+      if (dOnly && state.mode !== 'delivery') state.mode = 'delivery';
+      var mh = $('[data-mode-hint]'); if (mh) { if (!mh.getAttribute('data-orig')) mh.setAttribute('data-orig', mh.innerHTML); mh.innerHTML = dOnly ? 'Choose your bowls below. Christmas-week orders are <strong>delivery only ($8)</strong>.' : mh.getAttribute('data-orig'); }
+      $$('[data-mode="pickup"]').forEach(function (b) { b.hidden = !!dOnly; });
       var lines = [], sub = 0, count = 0;
       all.forEach(function (i) {
         var q = state.qty[i.id] || 0;
@@ -297,11 +301,11 @@
           if (head) {
             var ld = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }); };
             $('h1', head).textContent = (extras.holiday.name || 'Holiday') + ' preorders';
-            $('p', head).innerHTML = 'Pickup or delivery ' + escapeHtml(extras.days.length > 1 ? ld(extras.days[0]) + ' – ' + ld(extras.days[extras.days.length - 1]) : ld(extras.days[0])) +
+            $('p', head).innerHTML = (extras.holiday.deliveryOnly ? 'Delivery ' : 'Pickup or delivery ') + escapeHtml(extras.days.length > 1 ? ld(extras.days[0]) + ' – ' + ld(extras.days[extras.days.length - 1]) : ld(extras.days[0])) +
               '. Every bowl includes warm pita. <strong>Order by 11:59 PM the night before.</strong>';
           }
           var hn = extras.days.map(function (d) { return dayLabel(d, true); });
-          note.innerHTML = '<strong>' + escapeHtml(extras.holiday.name || 'Holiday') + ' preorders for ' + escapeHtml(hn.join(', ')) + '.</strong> Pickup or delivery' +
+          note.innerHTML = '<strong>' + escapeHtml(extras.holiday.name || 'Holiday') + ' preorders for ' + escapeHtml(hn.join(', ')) + '.</strong> ' + (extras.holiday.deliveryOnly ? 'Delivery only' : 'Pickup or delivery') +
             (extras.window ? ', ' + escapeHtml(extras.window) : '') + '. Each day closes at 11:59 PM the night before.' +
             (extras.holiday.discountPercent ? ' <strong>' + extras.holiday.discountPercent + '% off' + (extras.holiday.code ? ' (code ' + escapeHtml(extras.holiday.code) + ')' : '') + ' is taken off automatically</strong>, no need to enter it.' : '') +
             ' Choose the day in your order summary.';

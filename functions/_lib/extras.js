@@ -129,7 +129,7 @@ async function holidayStatus(env, now) {
   };
   const remainingByDay = Object.fromEntries(days.map((d) => [d, leftFor(h.perDay ? [d] : allDays)]));
   return { days, window: String(h.window || site.extraWindow || ''), remaining: remainingByDay[days[0]], remainingByDay, unlimited,
-    holiday: { name: h.name || '', discountPercent: Number(h.discountPercent) || 0, code: h.code || '', perDay: !!h.perDay } };
+    holiday: { name: h.name || '', discountPercent: Number(h.discountPercent) || 0, code: h.code || '', perDay: !!h.perDay, deliveryOnly: !!h.deliveryOnly } };
 }
 
 export async function extrasStatus(env, now = new Date()) {

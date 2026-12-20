@@ -37,6 +37,7 @@
     "discountPercent": 20,
     "code": "",
     "perDay": true,
+    "deliveryOnly": true,
     "salesFrom": "2026-12-20T00:00:00Z",
     "stock": { "chickpeas": 10, "schug": 10, "mushrooms": 10, "onions": 10, "baba-ganoush": 10, "pistachio-halva": 10, "pita": 10 }
   },
