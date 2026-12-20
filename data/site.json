@@ -34,8 +34,8 @@
     "name": "Christmas",
     "days": ["2026-12-21", "2026-12-22", "2026-12-23"],
     "window": "9 AM – 7 PM",
-    "discountPercent": 10,
-    "code": "hummusale10",
+    "discountPercent": 20,
+    "code": "",
     "perDay": true,
     "salesFrom": "2026-12-20T00:00:00Z",
     "stock": { "chickpeas": 10, "schug": 10, "mushrooms": 10, "onions": 10, "baba-ganoush": 10, "pistachio-halva": 10, "pita": 10 }
