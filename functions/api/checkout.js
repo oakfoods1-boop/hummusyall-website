@@ -70,20 +70,21 @@ async function checkout({ request, env, waitUntil }, body) {
   const sunday = nextFulfillment({ ...site, skipDates: await skipDates(env) });
   const asked = /^\d{4}-\d{2}-\d{2}$/.test(String(body.day || '')) ? String(body.day) : '';
   const extraDay = asked && asked !== sunday;
-  let date = sunday, windowText = '';
+  let date = sunday, windowText = '', extras = null;
   if (extraDay) {
-    const extras = await extrasStatus(env);
+    extras = await extrasStatus(env);
     if (!extras || !extras.days.includes(asked)) {
       return json({ error: 'Sorry, that day is no longer available. Please choose another day.', dayClosed: true }, 409);
     }
-    const left = (id) => ((extras.unlimited || []).includes(id) ? 50 : extras.remaining[id] || 0);
+    const rem = (extras.remainingByDay && extras.remainingByDay[asked]) || extras.remaining || {};
+    const left = (id) => ((extras.unlimited || []).includes(id) ? 50 : rem[id] || 0);
     const none = items.filter((i) => left(i.item.id) === 0).map((i) => i.item.name);
     const short = items.filter((i) => left(i.item.id) > 0 && left(i.item.id) < i.qty);
     if (none.length || short.length) {
       const parts = [];
       if (none.length) parts.push(`${none.join(' and ')} ${none.length > 1 ? "aren't" : "isn't"} available that day`);
       if (short.length) parts.push('we only have ' + short.map((i) => `${left(i.item.id)} × ${i.item.name}`).join(' and ') + ' left');
-      return json({ error: `Sorry, ${parts.join(', and ')}. Please change your order.`, remaining: extras.remaining, unlimited: extras.unlimited || [] }, 409);
+      return json({ error: `Sorry, ${parts.join(', and ')}. Please change your order.`, remaining: rem, unlimited: extras.unlimited || [] }, 409);
     }
     date = asked;
     windowText = extras.window;
@@ -115,11 +116,14 @@ async function checkout({ request, env, waitUntil }, body) {
   const followUp = mode === 'pickup'
     ? `Pickup ${when}${pickupWindow ? ', ' + pickupWindow : ''} in ${site.pickupLocation}. Once your order is ready, we'll email you the pickup address and instructions.`
     : `Delivery ${when}${deliveryWindow ? ', ' + deliveryWindow : ''}. We'll email you when your order is on its way. Not home? Leave a cooler outside.`;
+  // Holiday days: the promotion's discount comes off the food automatically (not the delivery fee).
+  const hol = extraDay && extras && extras.holiday && extras.holiday.discountPercent > 0 ? extras.holiday : null;
   const lineItems = items.map(({ item, qty }, i) => ({
     name: item.name + (item.size ? ` (${item.size})` : ''),
     quantity: String(qty),
     base_price_money: { amount: Math.round(item.price * 100), currency: 'USD' },
     note: i === 0 ? followUp : `${mode === 'pickup' ? 'Pickup' : 'Delivery'} ${when}.`,
+    ...(hol ? { applied_discounts: [{ discount_uid: 'promo' }] } : {}),
   }));
   if (mode === 'delivery' && site.deliveryFee) {
     lineItems.push({ name: 'Delivery', quantity: '1', base_price_money: { amount: Math.round(site.deliveryFee * 100), currency: 'USD' } });
@@ -142,6 +146,7 @@ async function checkout({ request, env, waitUntil }, body) {
         reference_id: `web-${date}-${mode}`,
         line_items: lineItems,
         // Order-level taxes from data/site.json apply to every item automatically.
+        ...(hol ? { discounts: [{ uid: 'promo', name: `${hol.name ? hol.name + ' ' : ''}${hol.discountPercent}% off${hol.code ? ' (' + hol.code + ')' : ''}`, percentage: String(hol.discountPercent), type: 'FIXED_PERCENTAGE', scope: 'LINE_ITEM' }] } : {}),
         taxes: (site.taxes || []).map((t, i) => ({ uid: `tax-${i}`, name: t.name, percentage: String(t.percentage), type: 'ADDITIVE', scope: 'ORDER' })),
         source: { name: 'hummusyall.com' },
         ...(note ? { metadata: { customer_note: note } } : {}),

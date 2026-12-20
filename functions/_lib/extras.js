@@ -74,7 +74,67 @@ async function soldOn(env, cfg) {
 // { days: [...], window, remaining: { itemId: n }, unlimited: [itemId] }
 // remaining = items with something left; unlimited = items without a Plan column (pita, kept frozen)
 // that Alon didn't count, which can always be added.
+// Holiday days from data/site.json (site.holiday): open until 11:59 PM the night before.
+// site.holiday.stock = { itemId: count } (only these items can be ordered; null = no limit);
+// perDay true = that many each day, false = one pile for all the holiday days together.
+export function holidayDays(now = new Date()) {
+  const h = site.holiday;
+  if (!h || !Array.isArray(h.days)) return [];
+  const today = todayNC(now);
+  return h.days.filter((d) => d > today).sort();
+}
+
+// Paid website orders per holiday day: { 'YYYY-MM-DD': { itemId: qty } }
+async function holidaySold(env, days, since) {
+  const want = {};
+  for (const d of days) { want[`web-${d}-pickup`] = d; want[`web-${d}-delivery`] = d; }
+  const sold = Object.fromEntries(days.map((d) => [d, {}]));
+  let cursor, n = 0;
+  do {
+    const data = await square(env, '/v2/orders/search', {
+      method: 'POST',
+      body: { location_ids: [env.SQUARE_LOCATION_ID], cursor, limit: 200,
+        query: { filter: { state_filter: { states: ['OPEN', 'COMPLETED'] }, date_time_filter: { created_at: { start_at: since } } } } },
+    });
+    for (const o of data.orders || []) {
+      const d = want[o.reference_id || ''];
+      if (!d || !(o.tenders || []).length || (o.refunds || []).length) continue;
+      for (const li of o.line_items || []) {
+        const id = idByName[String(li.name || '').toLowerCase()];
+        if (id) sold[d][id] = (sold[d][id] || 0) + Number(li.quantity || 0);
+      }
+    }
+    cursor = data.cursor; n += (data.orders || []).length;
+  } while (cursor && n < 2000);
+  return sold;
+}
+
+async function holidayStatus(env, now) {
+  const days = holidayDays(now);
+  if (!days.length) return null;
+  const h = site.holiday;
+  const stock = h.stock || {};
+  const allDays = (h.days || []).slice().sort();
+  const sold = env && env.SQUARE_ACCESS_TOKEN ? await holidaySold(env, allDays, h.salesFrom || '2026-12-01T00:00:00Z') : {};
+  const unlimited = Object.keys(stock).filter((id) => stock[id] === null && items.some((i) => i.id === id));
+  const leftFor = (dayList) => {
+    const r = {};
+    for (const [id, n] of Object.entries(stock)) {
+      if (n === null || !items.some((i) => i.id === id)) continue;
+      const used = dayList.reduce((t, d) => t + ((sold[d] || {})[id] || 0), 0);
+      const left = Math.floor(Number(n) || 0) - used;
+      if (left > 0) r[id] = left;
+    }
+    return r;
+  };
+  const remainingByDay = Object.fromEntries(days.map((d) => [d, leftFor(h.perDay ? [d] : allDays)]));
+  return { days, window: String(h.window || site.extraWindow || ''), remaining: remainingByDay[days[0]], remainingByDay, unlimited,
+    holiday: { name: h.name || '', discountPercent: Number(h.discountPercent) || 0, code: h.code || '', perDay: !!h.perDay } };
+}
+
 export async function extrasStatus(env, now = new Date()) {
+  const hol = await holidayStatus(env, now);
+  if (hol) return hol;
   const cfg = await readExtras(env);
   const days = openDays(cfg, now);
   if (!cfg || !days.length) return null;
@@ -91,7 +151,7 @@ export async function extrasStatus(env, now = new Date()) {
 
 // Same as extrasStatus, shared for 30 seconds (for every page view's banner and the order page).
 export async function cachedExtrasStatus(env, waitUntil) {
-  if (!env.EXTRAS) return null;
+  if (!env.EXTRAS && !holidayDays().length) return null;
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   if (cache) {
     const hit = await cache.match(CACHE_KEY).catch(() => null);

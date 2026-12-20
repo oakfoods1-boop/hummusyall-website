@@ -29,6 +29,17 @@
   "_extras": "Extra bowls (leftovers) for days other than Sunday are switched on from the private orders page. extraWindow = default pickup/delivery time on those days; same-day orders close at extraSameDayCutoff (NC time).",
   "extraWindow": "9 AM – 7 PM",
   "extraSameDayCutoff": { "hour": 17, "minute": 0 },
+  "_holiday": "Special order days (e.g. Christmas week): full menu, no stock limits, each day closes at 11:59 PM the night before (NC time). Shown like extra days; after the last day passes everything goes back to normal by itself. discountPercent is taken off the food (not the delivery fee) automatically at checkout.",
+  "holiday": {
+    "name": "Christmas",
+    "days": ["2026-12-21", "2026-12-22", "2026-12-23"],
+    "window": "9 AM – 7 PM",
+    "discountPercent": 10,
+    "code": "hummusale10",
+    "perDay": true,
+    "salesFrom": "2026-12-20T00:00:00Z",
+    "stock": { "chickpeas": 10, "schug": 10, "mushrooms": 10, "onions": 10, "baba-ganoush": 10, "pistachio-halva": 10, "pita": 10 }
+  },
   "ordersOpen": true,
   "ordersClosedMessage": "Online ordering is paused this week. Find us at a farmers market!"
 }

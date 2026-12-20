@@ -85,6 +85,12 @@
     var names = x.days.map(function (d) { return dayLabel(d, false); });
     var when = names.length > 1 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : names[0];
     bar.classList.add('announce-extra');
+    if (x.holiday) {
+      var sd = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
+      bar.innerHTML = '<strong>' + escapeHtml(x.holiday.name || 'Holiday') + ' preorders: ' + escapeHtml(x.days.length > 1 ? sd(x.days[0]) + ' – ' + sd(x.days[x.days.length - 1]) : sd(x.days[0])) + '!</strong> Pickup or delivery' +
+        (x.holiday.discountPercent ? ' · ' + x.holiday.discountPercent + '% off every order, taken off automatically' : '') + ' · <a href="/order/">Order now</a>';
+      return;
+    }
     var whenText = /^(Today|Tomorrow)/.test(when) ? when.replace('Today', 'today').replace('Tomorrow', 'tomorrow') : 'on ' + when;
     bar.innerHTML = '<strong>Extra bowls ' + escapeHtml(whenText) + '!</strong> Pickup or delivery' +
       (x.window ? ', ' + escapeHtml(x.window) : '') + ' · while they last · <a href="/order/">Order now</a>';
@@ -164,7 +170,8 @@
     if (dayPick) dayPick.appendChild(dayMsg);
     var inText = function (d) { var n = dayLabel(d, false); return n === 'Today' || n === 'Tomorrow' ? n.toLowerCase() : n; };
     var isExtra = function () { return !!(extras && state.day && state.day !== sundayIso && extras.days.indexOf(state.day) !== -1); };
-    var limitFor = function (id) { return !isExtra() || (extras.unlimited || []).indexOf(id) !== -1 ? 50 : (extras.remaining[id] || 0); };
+    var remFor = function () { return (extras.remainingByDay && extras.remainingByDay[state.day]) || extras.remaining || {}; };
+    var limitFor = function (id) { return !isExtra() || (extras.unlimited || []).indexOf(id) !== -1 ? 50 : (remFor()[id] || 0); };
     var dayLong = function () { return isExtra() ? new Date(state.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : nextLong; };
     var pickupWin = function () { return isExtra() ? extras.window : HY.site.pickupWindow; };
     var deliveryWin = function () { return isExtra() ? (extras.window ? 'between ' + extras.window.replace(/\s*[–-]\s*/, ' and ') : '') : HY.site.deliveryWindow; };
@@ -184,7 +191,7 @@
       dayPick.hidden = !extras;
       if (!extras) return;
       var opts = extras.days.map(function (d) {
-        return { d: d, top: dayLabel(d, true), sub: 'Limited · ' + (extras.window || '') };
+        return { d: d, top: dayLabel(d, true), sub: (extras.holiday ? (extras.holiday.discountPercent ? extras.holiday.discountPercent + '% off · ' : 'Limited · ') : 'Limited · ') + (extras.window || '') };
       }).concat(sundayIso ? [{ d: sundayIso, top: nextLong, sub: 'Full menu' }] : []);
       dayOpts.innerHTML = opts.map(function (o) {
         var on = (state.day || sundayIso) === o.d;
@@ -201,7 +208,7 @@
           var lim = limitFor(i.id), lab = $('.day-limit', el);
           if (!lab) { lab = document.createElement('span'); lab.className = 'day-limit'; var ctl = $('.qty', el); if (ctl) ctl.parentNode.insertBefore(lab, ctl); }
           lab.hidden = !isExtra() || lim >= 50;
-          lab.textContent = !isExtra() ? '' : lim > 0 ? 'Only ' + lim + ' left for ' + inText(state.day) : 'Sunday only';
+          lab.textContent = !isExtra() ? '' : lim > 0 ? 'Only ' + lim + ' left for ' + inText(state.day) : extras.holiday ? 'Not available that day' : 'Sunday only';
           el.classList.toggle('is-day-out', isExtra() && lim === 0);
           var inc = $('[data-inc="' + i.id + '"]'); if (inc) inc.disabled = isExtra() && q >= lim;
         }
@@ -211,9 +218,13 @@
       $('[data-empty]').hidden = count > 0;
       var fee = state.mode === 'delivery' && count > 0 ? (HY.site.deliveryFee || 0) : 0;
       var rate = HY.site.taxRate || 0;
-      var taxCents = Math.round((sub + fee) * rate);          // dollars × percent = cents
-      var total = sub + fee + taxCents / 100;
+      var pct = isExtra() && extras.holiday ? (extras.holiday.discountPercent || 0) : 0;
+      var disc = Math.round(sub * pct) / 100;                   // promo comes off the food, not delivery
+      var taxCents = Math.round((sub - disc + fee) * rate);    // dollars × percent = cents
+      var total = sub - disc + fee + taxCents / 100;
       $('[data-subtotal]').textContent = money(sub);
+      var dRow = $('[data-disc-row]');
+      if (dRow) { dRow.hidden = !disc; $('[data-disc-label]').textContent = (extras && extras.holiday && extras.holiday.name ? extras.holiday.name + ' ' : '') + pct + '% off'; $('[data-disc]').textContent = '−$' + disc.toFixed(2); }
       $('[data-fee-row]').hidden = !fee;
       $('[data-fee]').textContent = money(fee);
       $('[data-tax-label]').textContent = 'Sales tax (' + rate + '%)';
@@ -277,10 +288,24 @@
       extras = x;
       if (extras && state.day && extras.days.indexOf(state.day) === -1) state.day = null;
       if (!extras) state.day = null;
+      if (extras && extras.holiday && !state.day) state.day = extras.days[0];
       var note = $('[data-extras-note]');
       if (note) {
         note.hidden = !extras;
-        if (extras) {
+        if (extras && extras.holiday) {
+          var head = $('[data-order-head]');
+          if (head) {
+            var ld = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }); };
+            $('h1', head).textContent = (extras.holiday.name || 'Holiday') + ' preorders';
+            $('p', head).innerHTML = 'Pickup or delivery ' + escapeHtml(extras.days.length > 1 ? ld(extras.days[0]) + ' – ' + ld(extras.days[extras.days.length - 1]) : ld(extras.days[0])) +
+              '. Every bowl includes warm pita. <strong>Order by 11:59 PM the night before.</strong>';
+          }
+          var hn = extras.days.map(function (d) { return dayLabel(d, true); });
+          note.innerHTML = '<strong>' + escapeHtml(extras.holiday.name || 'Holiday') + ' preorders for ' + escapeHtml(hn.join(', ')) + '.</strong> Pickup or delivery' +
+            (extras.window ? ', ' + escapeHtml(extras.window) : '') + '. Each day closes at 11:59 PM the night before.' +
+            (extras.holiday.discountPercent ? ' <strong>' + extras.holiday.discountPercent + '% off' + (extras.holiday.code ? ' (code ' + escapeHtml(extras.holiday.code) + ')' : '') + ' is taken off automatically</strong>, no need to enter it.' : '') +
+            ' Choose the day in your order summary.';
+        } else if (extras) {
           var names = extras.days.map(function (d) { return dayLabel(d, true); });
           note.innerHTML = '<strong>Extra bowls available ' + escapeHtml(names.join(' and ')) + '.</strong> Pickup or delivery' +
             (extras.window ? ', ' + escapeHtml(extras.window) : '') + ', while they last. Choose the day in your order summary.';
@@ -349,7 +374,7 @@
         .then(function (res) {
           if (!res.j) { viaPage(); return; }
           if (res.j && res.j.unavailable) { markUnavailable(res.j.unavailable); res.j.unavailable.forEach(function (id) { state.qty[id] = 0; }); }
-          if (res.j && res.j.remaining && extras) { extras.remaining = res.j.remaining; extras.unlimited = res.j.unlimited || extras.unlimited; fitCart(); }
+          if (res.j && res.j.remaining && extras) { extras.remaining = res.j.remaining; if (extras.remainingByDay && state.day) extras.remainingByDay[state.day] = res.j.remaining; extras.unlimited = res.j.unlimited || extras.unlimited; fitCart(); }
           if (res.j && res.j.dayClosed) { fetch('/api/extras', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { showExtras(j.extras || null); }).catch(function () {}); }
           if (!res.ok || !res.j.url) throw new Error(res.j && res.j.error || 'Checkout is not available right now.');
           window.location.href = res.j.url;
