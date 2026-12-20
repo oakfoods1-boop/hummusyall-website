@@ -39,7 +39,7 @@
     "perDay": true,
     "deliveryOnly": true,
     "salesFrom": "2026-12-20T00:00:00Z",
-    "stock": { "chickpeas": 10, "schug": 10, "mushrooms": 10, "onions": 10, "baba-ganoush": 10, "pistachio-halva": 10, "pita": 10 }
+    "stock": { "chickpeas": 12, "schug": 9, "mushrooms": 9, "onions": 4, "baba-ganoush": 10, "pistachio-halva": 5, "pita": 10 }
   },
   "ordersOpen": true,
   "ordersClosedMessage": "Online ordering is paused this week. Find us at a farmers market!"
