@@ -33,7 +33,7 @@
 Flow: Alon drops raw videos/photos in Drive **Hummus Y'all Instagram / IG inbox** (oakfoods1 Drive, folder ID
 1WcRWVSW9_bKAS4Npqf63nHcsPrqgVVVx, shared "anyone with the link" so GitHub can download). A scheduled Claude task
 (Tue & Thu morning) turns new material into a reel, sends Alon a preview + caption, and posts only after he says "post".
-1. **Fetch**: list the inbox with the Drive connector, write `inbox-request.json` ({batch, files:[{id,name}]}) and push →
+1. **Fetch**: list the inbox with the Drive connector, leave out any file listed in `inbox-skip.json` (Alon said not to use them; if only those remain, stop quietly), write `inbox-request.json` ({batch, files:[{id,name}]}) and push →
    `.github/workflows/instagram-inbox.yml` downloads, shrinks (photos ≤2048 px JPG, videos 1080p H.264) into branch
    `ig-inbox` under `inbox/<batch>/`. Read with `git fetch origin ig-inbox && git archive origin/ig-inbox inbox/<batch> | tar -x`.
 2. **Edit**: write an edit list and run `python3 integrations/instagram/reel.py edit.json out.mp4` (needs ffmpeg, Pillow,
