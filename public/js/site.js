@@ -73,6 +73,10 @@
   // /api/extras answers { extras: null } when no day is open; otherwise
   // { extras: { days: ['YYYY-MM-DD'], window: '9 AM – 7 PM', remainingByDay: { day: { itemId: n } } } }
   var openDaysOnly = !!(HY.site && HY.site.sundayOrders === false), daysFailed = false;
+  function noDaysText() {
+    var b = HY.site.breakNotice;
+    return b && b.message && iso(nowInNC()) <= b.until ? b.message : HY.site.noDaysMessage;
+  }
   function dayLabel(isoDay, longForm) {
     var today = iso(nowInNC()), t = nowInNC(); t.setDate(t.getDate() + 1);
     var d = new Date(isoDay + 'T12:00:00');
@@ -84,7 +88,7 @@
   extrasPromise.then(function (x) {
     var bar = $('[data-announce]');
     if (!bar) return;
-    if (!x) { if (openDaysOnly && !daysFailed && HY.site.ordersOpen !== false) bar.innerHTML = '<strong>' + escapeHtml(HY.site.noDaysMessage) + '</strong>'; return; }
+    if (!x) { if (openDaysOnly && !daysFailed && HY.site.ordersOpen !== false) bar.innerHTML = '<strong>' + escapeHtml(noDaysText()) + '</strong>'; return; }
     var names = x.days.map(function (d) { return dayLabel(d, false); });
     var when = names.length > 1 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : names[0];
     bar.classList.add('announce-extra');
@@ -304,7 +308,7 @@
       extras = x; daysLoaded = !daysFailed;
       if (closedEl && openDaysOnly && HY.site.ordersOpen !== false) {
         closedEl.hidden = !!x;
-        closedEl.textContent = daysFailed ? "We couldn't load the open days. Please refresh the page." : HY.site.noDaysMessage;
+        closedEl.textContent = daysFailed ? "We couldn't load the open days. Please refresh the page." : noDaysText();
       }
       if (extras && state.day && extras.days.indexOf(state.day) === -1) state.day = null;
       if (!extras) state.day = null;

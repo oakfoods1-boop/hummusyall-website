@@ -130,7 +130,7 @@
       }).join('<br>');
     }
     var today = ncToday(), days = [];
-    for (var i = 0; i < 8; i++) days.push(addDays(today, i));
+    for (var i = 0; i < 15; i++) days.push(addDays(today, i));
     openNow.forEach(function (d) { if (days.indexOf(d) === -1) days.push(d); });
     $('[data-extras-days]').innerHTML = days.map(function (d) {
       return '<label class="check"><input type="checkbox" value="' + d + '"' + (openNow.indexOf(d) !== -1 ? ' checked' : '') + '> ' + esc(dayName(d)) + '</label>';
