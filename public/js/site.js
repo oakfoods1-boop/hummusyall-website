@@ -56,11 +56,14 @@
     var b = HY.site.breakNotice;
     return b && b.message && iso(nowInNC()) <= b.until ? b.message : HY.site.noDaysMessage;
   }
+  // A week or more away: always say the date with the day name.
+  function isFar(isoDay) { var t = nowInNC(); t.setDate(t.getDate() + 6); return isoDay > iso(t); }
   function dayLabel(isoDay, longForm) {
     var today = iso(nowInNC()), t = nowInNC(); t.setDate(t.getDate() + 1);
     var d = new Date(isoDay + 'T12:00:00');
     var name = isoDay === today ? 'Today' : isoDay === iso(t) ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'long' });
-    return longForm ? name + ', ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : name;
+    var date = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return longForm ? name + ', ' + date : isFar(isoDay) ? name + ' ' + date : name;   // "Friday" alone would read as this Friday
   }
   var extrasPromise = (HY.site && HY.site.ordersOpen === false) ? Promise.resolve(null)
     : HY.openNow ? Promise.resolve(HY.openNow.extras || null)   // sent along with the homepage
@@ -140,7 +143,8 @@
     };
     var draw = function () {
       var name = dayLabel(cart.day), n = 0, sum = 0, h = open.holiday;
-      hero('Next fresh hummus', name, fmt(cart.day, { month: 'long', day: 'numeric' }) + (open.window ? ', ' + open.window : '') + '. ' +
+      var date = fmt(cart.day, { month: 'long', day: 'numeric' }), far = isFar(cart.day);
+      hero('Next fresh hummus' + (far ? ': ' + fmt(cart.day, { weekday: 'long' }) : ''), far ? date : name, (far ? open.window || '' : date + (open.window ? ', ' + open.window : '')) + (far && !open.window ? '' : '. ') +
         (h && h.deliveryOnly ? 'Delivered for ' + money(HY.site.deliveryFee || 0) + '.' : 'Delivered for ' + money(HY.site.deliveryFee || 0) + ', or free pickup in ' + HY.site.pickupLocation.replace(/, NC$/, '') + '.'), "See what's left");
       $$('[data-pick-day]', board).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pick-day') === cart.day)); });
       items.forEach(function (i) {
