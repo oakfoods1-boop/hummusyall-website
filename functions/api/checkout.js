@@ -89,7 +89,7 @@ async function checkout({ request, env, waitUntil }, body) {
     if (none.length || short.length) {
       const parts = [];
       if (none.length) parts.push(`${none.join(' and ')} ${none.length > 1 ? "aren't" : "isn't"} available that day`);
-      if (short.length) parts.push('we only have ' + short.map((i) => `${left(i.item.id)} × ${i.item.name}`).join(' and ') + ' left');
+      if (short.length) parts.push('we only have ' + short.map((i) => `${left(i.item.id)} × ${i.item.name}`).join(' and ') + ' available');
       return json({ error: `Sorry, ${parts.join(', and ')}. Please change your order.`, remaining: rem, unlimited: extras.unlimited || [] }, 409);
     }
     if (extras.holiday && extras.holiday.deliveryOnly && mode === 'pickup') {

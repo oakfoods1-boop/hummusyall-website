@@ -68,7 +68,7 @@
     if (bar) bar.innerHTML = '<strong>' + escapeHtml(HY.site.ordersClosedMessage) + '</strong>';
   }
 
-  // ---------- Extra bowls (leftovers on offer for days other than Sunday) ----------
+  // ---------- Available today (bowls on offer for days other than Sunday) ----------
   // /api/extras answers { extras: null } normally; when Alon switches extras on (private orders page):
   // { extras: { days: ['YYYY-MM-DD'], window: '9 AM – 7 PM', remaining: { itemId: n } } }
   function dayLabel(isoDay, longForm) {
@@ -92,8 +92,8 @@
       return;
     }
     var whenText = /^(Today|Tomorrow)/.test(when) ? when.replace('Today', 'today').replace('Tomorrow', 'tomorrow') : 'on ' + when;
-    bar.innerHTML = '<strong>Extra bowls ' + escapeHtml(whenText) + '!</strong> Pickup or delivery' +
-      (x.window ? ', ' + escapeHtml(x.window) : '') + ' · while they last · <a href="/order/">Order now</a>';
+    bar.innerHTML = '<strong>Available ' + escapeHtml(whenText) + '!</strong> Hummus bowls for pickup or delivery' +
+      (x.window ? ', ' + escapeHtml(x.window) : '') + ' · limited quantities · <a href="/order/">Order now</a>';
   });
 
   function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -163,7 +163,7 @@
     };
     var fulfil = $('[data-fulfil]');
     var nextLong = next ? next.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : 'Sunday';
-    // Extra days (leftover bowls): the customer picks the day; Sunday stays the default.
+    // Extra days: the customer picks the day; Sunday stays the default.
     var extras = null, sundayIso = next ? iso(next) : null;
     var dayPick = $('[data-day-pick]'), dayOpts = $('[data-day-options]');
     var dayMsg = document.createElement('p'); dayMsg.className = 'fulfil-note'; dayMsg.hidden = true;
@@ -212,7 +212,7 @@
           var lim = limitFor(i.id), lab = $('.day-limit', el);
           if (!lab) { lab = document.createElement('span'); lab.className = 'day-limit'; var ctl = $('.qty', el); if (ctl) ctl.parentNode.insertBefore(lab, ctl); }
           lab.hidden = !isExtra() || lim >= 50;
-          lab.textContent = !isExtra() ? '' : lim > 0 ? 'Only ' + lim + ' left for ' + inText(state.day) : extras.holiday ? 'Not available that day' : 'Sunday only';
+          lab.textContent = !isExtra() ? '' : lim > 0 ? 'Only ' + lim + ' available ' + inText(state.day) : extras.holiday ? 'Not available that day' : 'Sunday only';
           el.classList.toggle('is-day-out', isExtra() && lim === 0);
           var inc = $('[data-inc="' + i.id + '"]'); if (inc) inc.disabled = isExtra() && q >= lim;
         }
@@ -311,8 +311,8 @@
             ' Choose the day in your order summary.';
         } else if (extras) {
           var names = extras.days.map(function (d) { return dayLabel(d, true); });
-          note.innerHTML = '<strong>Extra bowls available ' + escapeHtml(names.join(' and ')) + '.</strong> Pickup or delivery' +
-            (extras.window ? ', ' + escapeHtml(extras.window) : '') + ', while they last. Choose the day in your order summary.';
+          note.innerHTML = '<strong>Available ' + escapeHtml(names.join(' and ').replace(/Today/g, 'today').replace(/Tomorrow/g, 'tomorrow')) + '.</strong> Hummus bowls for pickup or delivery' +
+            (extras.window ? ', ' + escapeHtml(extras.window) : '') + ', in limited quantities. Choose the day in your order summary.';
         }
       }
       fitCart(); renderDays(); render();
