@@ -9,8 +9,8 @@
 
   "_sundayOrders": "false = no automatic Sunday orders: the website only takes orders for the days Alon opens on the private orders page (Open days). true = the old weekly Sunday schedule comes back (fulfillmentWeekday, orderCutoff, skipDates).",
   "sundayOrders": false,
-  "_breakNotice": "Shown instead of noDaysMessage while no day is open, through the date in \"until\" (NC time); after that the normal message comes back by itself.",
-  "breakNotice": { "message": "We're not making hummus this week. Delivery and pickup are back the week of January 4.", "until": "2027-01-09" },
+  "_breakNotice": "Shown instead of noDaysMessage while no day is open, through the date in \"until\" (NC time); after that the normal message comes back by itself. eyebrow + headline = the big words at the top of the homepage during that time.",
+  "breakNotice": { "message": "We're not making hummus this week. Delivery and pickup are back the week of January 4.", "until": "2027-01-03", "eyebrow": "Next fresh hummus: the week of", "headline": "January 4" },
   "noDaysMessage": "No delivery or pickup days are open right now. Please check back soon, or find us at a farmers market.",
   "_orders": "Online orders are fulfilled on Sundays. Orders close Friday 11:59 PM (orderCutoff, weekday 5 = Friday); after that, new orders are for the following Sunday. The site shows the next Sunday automatically. Weeks off: Alon ticks Sundays to skip on the private orders page (\"Weeks off\", stored in KV); skipDates here is only used until he saves there once.",
   "fulfillmentWeekday": 0,

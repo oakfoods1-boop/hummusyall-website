@@ -6,27 +6,6 @@
   var $ = function (sel, el) { return (el || document).querySelector(sel); };
   var $$ = function (sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); };
 
-  // ---------- Mobile menu + header ----------
-  var toggle = $('[data-nav-toggle]');
-  var nav = $('#site-nav');
-  if (toggle && nav) {
-    toggle.addEventListener('click', function () {
-      var open = nav.classList.toggle('open');
-      toggle.setAttribute('aria-expanded', String(open));
-      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-    });
-    $$('a', nav).forEach(function (a) { a.addEventListener('click', function () { nav.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); }); });
-  }
-  var header = $('[data-header]');
-  if (header) {
-    var onScroll = function () { header.classList.toggle('scrolled', window.scrollY > 8); };
-    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
-  }
-
-  // Homepage video: show the still picture instead for visitors who prefer less motion.
-  var heroVideo = $('[data-hero-video]');
-  if (heroVideo && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { heroVideo.removeAttribute('autoplay'); heroVideo.pause(); }
-
   // ---------- Next fulfillment date (always current, never stale) ----------
   // Works in North Carolina time no matter where the visitor is.
   function nowInNC() {
@@ -84,6 +63,7 @@
     return longForm ? name + ', ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : name;
   }
   var extrasPromise = (HY.site && HY.site.ordersOpen === false) ? Promise.resolve(null)
+    : HY.openNow ? Promise.resolve(HY.openNow.extras || null)   // sent along with the homepage
     : fetch('/api/extras', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (j) { return j.extras || null; }).catch(function () { daysFailed = true; return null; });
   extrasPromise.then(function (x) {
     var bar = $('[data-announce]');
@@ -130,12 +110,116 @@
   // (Only with the weekly Sunday schedule. With open days, the order page shows what's available each day.)
   if (!openDaysOnly && $('[data-item]') && !$('[data-bowls]')) loadAvailability();
 
+  // ---------- Homepage: big day name, order board, open days in the "Where to get it" list ----------
+  // Uses the same saved cart as the order page, where the customer picks delivery or pickup and pays.
+  var board = $('[data-board]');
+  if (board && HY.menu) (function () {
+    var KEY = 'hy-cart-v1', cart = { qty: {}, day: null }, open = null;
+    try { var c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c && c.qty) cart = c; } catch (e) {}
+    var store = function () { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} };
+    var items = HY.menu.bowls.concat(HY.menu.extras);
+    var lower = function (n) { return n === 'Today' || n === 'Tomorrow' ? n.toLowerCase() : n; };
+    var fmt = function (d, o) { return new Date(d + 'T12:00:00').toLocaleDateString('en-US', o); };
+    var left = function (id) { return (open.unlimited || []).indexOf(id) !== -1 ? 50 : ((open.remainingByDay || {})[cart.day] || {})[id] || 0; };
+    var hero = function (eyebrow, word, detail, button) {
+      $('[data-hero-eyebrow]').textContent = eyebrow;
+      var w = $('[data-hero-word]'); w.textContent = word; w.style.setProperty('--len', Math.max(7, word.length + 0.7 * (word.match(/[mw]/gi) || []).length));  // M and W are wide letters
+      $('[data-hero-detail]').textContent = detail;
+      $('[data-hero-button]').textContent = button;
+    };
+    var msg = $('[data-board-msg]');
+    // Keep the cart within what's left on the chosen day, and say so.
+    var fit = function () {
+      var cut = [];
+      items.forEach(function (i) {
+        var q = cart.qty[i.id] || 0, l = left(i.id);
+        if (q > l) { cart.qty[i.id] = l; cut.push(l ? 'only ' + l + ' × ' + (i.short || i.name) : 'no ' + (i.short || i.name)); }
+      });
+      msg.hidden = !cut.length;
+      msg.textContent = cut.length ? 'We changed your order for ' + lower(dayLabel(cart.day)) + ': ' + cut.join(', ') + '.' : '';
+    };
+    var draw = function () {
+      var name = dayLabel(cart.day), n = 0, sum = 0, h = open.holiday;
+      hero('Next fresh hummus', name, fmt(cart.day, { month: 'long', day: 'numeric' }) + (open.window ? ', ' + open.window : '') + '. ' +
+        (h && h.deliveryOnly ? 'Delivered for ' + money(HY.site.deliveryFee || 0) + '.' : 'Delivered for ' + money(HY.site.deliveryFee || 0) + ', or free pickup in ' + HY.site.pickupLocation.replace(/, NC$/, '') + '.'), "See what's left");
+      $$('[data-pick-day]', board).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pick-day') === cart.day)); });
+      items.forEach(function (i) {
+        var el = $('[data-bi="' + i.id + '"]'); if (!el) return;
+        var l = left(i.id), q = cart.qty[i.id] || 0;
+        n += q; sum += q * i.price;
+        el.classList.toggle('off', !l);
+        $('[data-bi-line]', el).textContent = money(i.price) + (l >= 50 ? '' : l ? ' · ' + l + ' left' : ' · not ' + (name === 'Today' || name === 'Tomorrow' ? lower(name) : 'this day'));
+        $('output', el).textContent = q;
+        $('[data-add]', el).disabled = q >= l;
+        $('[data-less]', el).disabled = q < 1;
+      });
+      $('[data-board-total]').textContent = n ? n + (n === 1 ? ' item' : ' items') + ' · ' + money(sum) : 'Tap + to start your order';
+      var go = $('[data-board-checkout]');
+      go.textContent = 'Check out for ' + lower(name); go.hidden = !n;
+      store();
+    };
+    var pick = function (d) { cart.day = d; fit(); draw(); };
+    var photo = $('[data-hero-photo]'), video = $('[data-hero-video]');
+
+    extrasPromise.then(function (x) {
+      if (!x) {
+        var b = HY.site.breakNotice, onBreak = b && b.headline && iso(nowInNC()) <= b.until;
+        if (HY.site.ordersOpen === false) hero('Next fresh hummus', 'Coming soon', HY.site.ordersClosedMessage, 'See what we make');
+        else if (daysFailed) hero('Made in North Carolina', 'Fresh hummus', "We couldn't load the open days. Please refresh the page.", 'See what we make');
+        else hero(onBreak ? b.eyebrow : 'Next fresh hummus', onBreak ? b.headline : 'Coming soon', noDaysText(), 'See what we make');
+        document.body.classList.add('hero-ready');
+        return;
+      }
+      open = x;
+      if (x.days.indexOf(cart.day) === -1) cart.day = x.days[0];
+      $('[data-board-title]').className = 'visually-hidden';
+      var daysEl = $('[data-board-days]');
+      daysEl.innerHTML = x.days.map(function (d) {
+        var nm = dayLabel(d); if (nm !== 'Today' && nm !== 'Tomorrow') nm = fmt(d, { weekday: 'short' });
+        return '<button type="button" data-pick-day="' + d + '">' + nm + ', ' + fmt(d, { month: 'short', day: 'numeric' }) + '</button>';
+      }).join('');
+      daysEl.hidden = false; $('[data-board-cart]').hidden = false;
+      items.forEach(function (i) {
+        var el = $('[data-bi="' + i.id + '"]'); if (!el) return;
+        var nm = escapeHtml(i.short || i.name), q = document.createElement('div');
+        q.className = 'bi-qty';
+        q.innerHTML = '<button type="button" data-less="' + i.id + '" aria-label="Remove one ' + nm + '">−</button><output aria-live="polite">0</output><button type="button" class="plus" data-add="' + i.id + '" aria-label="Add one ' + nm + '">+</button>';
+        el.appendChild(q);
+      });
+      // Open days join the markets list, in date order.
+      var week = $('[data-week]');
+      if (week) x.days.forEach(function (d) {
+        var r = document.createElement('div'); r.className = 'wk'; r.setAttribute('data-date', d);
+        r.innerHTML = '<div class="wk-date"><span>' + fmt(d, { weekday: 'short' }) + '</span><b>' + fmt(d, { day: 'numeric' }) + '</b></div><div class="wk-info"><p class="wk-name">' +
+          (x.holiday && x.holiday.deliveryOnly ? 'Delivery' : 'Delivery or ' + escapeHtml(HY.site.pickupLocation.replace(/, NC$/, '')) + ' pickup') + '</p><p>' + escapeHtml(x.window || '') + '</p></div>' +
+          '<a class="btn btn-primary btn-sm" href="#board" data-pick-day="' + d + '" aria-label="Order for ' + fmt(d, { weekday: 'long', month: 'long', day: 'numeric' }) + '">Order</a>';
+        var after = $$('.wk', week).filter(function (e) { return e.getAttribute('data-date') >= d; })[0];
+        week.insertBefore(r, after || null);
+      });
+      document.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-pick-day],[data-add],[data-less]');
+        if (!t || t.disabled) return;
+        if (t.hasAttribute('data-pick-day')) { pick(t.getAttribute('data-pick-day')); return; }
+        var id = t.getAttribute('data-add') || t.getAttribute('data-less');
+        cart.qty[id] = Math.max(0, Math.min(left(id), (cart.qty[id] || 0) + (t.hasAttribute('data-add') ? 1 : -1)));
+        msg.hidden = true; draw();
+      });
+      pick(cart.day);
+      // The olive oil video plays while days are open; visitors who prefer less motion keep the photo.
+      if (video && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        photo.hidden = true; video.hidden = false;
+        var p = video.play(); if (p && p.catch) p.catch(function () {});
+      }
+      document.body.classList.add('hero-ready');
+    });
+  })();
+
   // ---------- Order page ----------
   var bowlsEl = $('[data-bowls]');
   if (bowlsEl && HY.menu) {
     var CART_KEY = 'hy-cart-v1';
     var state = { qty: {}, mode: null };
-    try { var saved = JSON.parse(localStorage.getItem(CART_KEY) || 'null'); if (saved && saved.qty) state.qty = saved.qty; } catch (e) {}
+    try { var saved = JSON.parse(localStorage.getItem(CART_KEY) || 'null'); if (saved && saved.qty) { state.qty = saved.qty; state.day = saved.day || null; } } catch (e) {}
     // Delivery vs pickup is always an active choice on each visit (nothing pre-selected).
     var save = function () { try { localStorage.setItem(CART_KEY, JSON.stringify(state)); } catch (e) {} };
     var all = HY.menu.bowls.concat(HY.menu.extras);
@@ -337,7 +421,11 @@
       }
       fitCart(); renderDays(); render();
     };
-    extrasPromise.then(showExtras);
+    extrasPromise.then(function (x) {
+      showExtras(x);
+      // From the homepage's "Check out" button: go straight to the order summary.
+      if (location.hash === '#summary' && $('.order-side').offsetParent) $('#summary').scrollIntoView({ behavior: 'auto', block: 'start' });
+    });
     zipInput.addEventListener('input', function () {
       var v = zipInput.value.replace(/\D/g, '').slice(0, 5);
       if (zipInput.value !== v) zipInput.value = v;
@@ -414,7 +502,7 @@
     });
   }
 
-  // ---------- Forms (catering inquiry, job applications) ----------
+  // ---------- Forms (catering inquiry, job applications, email sign-up) ----------
   $$('form[data-form]').forEach(function (form) {
     var status = $('.form-status', form);
     // ?src=indeed (etc.) on the link: remember where the applicant came from and preselect "How did you hear about us?"
@@ -432,14 +520,14 @@
       $$('[aria-invalid]', form).forEach(function (f) { f.removeAttribute('aria-invalid'); });
       if (firstBad) {
         firstBad.setAttribute('aria-invalid', 'true'); firstBad.focus();
-        status.className = 'form-status err'; status.textContent = 'Please fill in the required fields marked with *.'; status.hidden = false; return;
+        status.className = 'form-status err'; status.textContent = form.getAttribute('data-form') === 'signup' ? 'Please enter your email address.' : 'Please fill in the required fields marked with *.'; status.hidden = false; return;
       }
       var data = { form: form.getAttribute('data-form') };
       new FormData(form).forEach(function (v, k) { data[k] = data[k] ? [].concat(data[k], v) : v; });
       var btn = $('button[type="submit"]', form); var label = btn.textContent;
       btn.disabled = true; btn.textContent = 'Sending…';
       fetch('/api/form', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
-        .then(function (r) { if (!r.ok) throw new Error(); form.reset(); if (srcInput) srcInput.value = src; status.className = 'form-status ok'; status.textContent = 'Thank you! We got your message and will be in touch soon.'; })
+        .then(function (r) { if (!r.ok) throw new Error(); form.reset(); if (srcInput) srcInput.value = src; status.className = 'form-status ok'; status.textContent = form.getAttribute('data-thanks') || 'Thank you! We got your message and will be in touch soon.'; })
         .catch(function () { status.className = 'form-status err'; status.innerHTML = 'Sorry, that didn\'t go through. Please email us at <a href="mailto:alon@hummusyall.com">alon@hummusyall.com</a>.'; })
         .finally(function () { status.hidden = false; btn.disabled = false; btn.textContent = label; });
     });

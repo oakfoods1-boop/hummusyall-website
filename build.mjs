@@ -26,22 +26,11 @@ const fmtDate = (iso, opts) => new Date(iso + 'T12:00:00').toLocaleDateString('e
 
 // ---------- blocks that pages can drop in with {{name}} ----------
 const blocks = {
-  bowlCards: () => menu.bowls.filter((b) => b.available).map((b) => `
-      <article class="card" data-item="${b.id}">
-        ${img(b.image, b.name, 'card-img', ' width="700" height="525"')}
-        <div class="card-title"><h3>${esc(b.name)}</h3><span class="price">${money(b.price)}</span></div>
-        <p>${esc(b.description)}</p>
-        <a class="btn btn-outline" href="/order/#${b.id}">Add to order</a>
-      </article>`).join(''),
-
-  dipCards: () => menu.extras.filter((x) => x.available && x.image && x.id !== 'pita').map((x) => `
-      <article class="card dip-card" data-item="${x.id}">
-        ${img(x.image, x.name + ' label', '', ' width="190" height="190"')}
-        <h3>${esc(x.name)}</h3>
-        <p class="dip-sub">${esc(x.subtitle)}</p>
-        <p>${esc(x.description)}</p>
-        <span class="price">${esc(x.size)} · ${money(x.price)}</span>
-        <a class="btn btn-outline" href="/order/#${x.id}">Add to order</a>
+  // Homepage order board. site.js adds the days, what's left and the + / − buttons.
+  boardItems: () => [...menu.bowls, ...menu.extras].filter((x) => x.available).map((x) => `
+      <article class="bi" data-bi="${x.id}">
+        ${img(x.image, '', '', ' width="100" height="100"')}
+        <div class="bi-info"><h3>${esc(x.short || x.name)}</h3><p data-bi-line>${money(x.price)}</p></div>
       </article>`).join(''),
 
   // Homepage + Markets page: this week's markets (wrapped so the live site can swap them in)

@@ -1,4 +1,4 @@
-// POST /api/form  — catering inquiries and job applications.
+// POST /api/form  — catering inquiries, job applications and homepage email sign-ups (tab "Email sign-ups").
 // Forwards each submission to a Google Apps Script web app (see integrations/forms-to-sheet.gs),
 // which adds it to a Google Sheet and emails Alon.
 //
@@ -7,9 +7,9 @@
 import { isLimited, countTry } from '../_lib/limit.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-const FORMS = { catering: 'Catering inquiry', jobs: 'Job application' };
+const FORMS = { catering: 'Catering inquiry', jobs: 'Job application', signup: 'Email sign-ups' };
 
-// Only the questions on our two forms are passed on, so nobody can add their own columns to the sheet.
+// Only the questions on our forms are passed on, so nobody can add their own columns to the sheet.
 const FIELDS = new Set(['form', 'firstName', 'lastName', 'email', 'phone', 'company', 'services', 'eventDate', 'eventTime', 'guests', 'budget',
   'message', 'roles', 'days', 'canStart', 'car', 'license', 'experience', 'servsafe', 'town', 'heardFrom', 'heardDetails', 'source']);
 // Text starting with = + - @ would run as a formula in Google Sheets; the leading ' makes it plain text.
@@ -22,12 +22,12 @@ export async function onRequestPost({ request, env }) {
   if (!data || typeof data !== 'object') return json({ error: 'Invalid request.' }, 400);
   if (data.website) return json({ ok: true }); // spam trap filled in by bots
   if (!FORMS[data.form]) return json({ error: 'Unknown form.' }, 400);
-  if (!data.firstName || !data.email || !/^\S+@\S+\.\S+$/.test(data.email)) return json({ error: 'Missing required fields.' }, 400);
+  if ((data.form !== 'signup' && !data.firstName) || !data.email || !/^\S+@\S+\.\S+$/.test(data.email)) return json({ error: 'Missing required fields.' }, 400);
   if (!env.FORM_WEBHOOK_URL) return json({ error: 'Forms are not connected yet.' }, 503);
 
   const clean = {};
   for (const [k, v] of Object.entries(data)) {
-    if (!FIELDS.has(k)) continue;
+    if (!FIELDS.has(k) || (data.form === 'signup' && k !== 'form' && k !== 'email')) continue;
     clean[k] = safeText((Array.isArray(v) ? v.join(', ') : String(v)).slice(0, 4000));
   }
   clean.formTitle = FORMS[data.form];

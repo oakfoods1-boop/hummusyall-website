@@ -1,126 +1,83 @@
-<!--{"title":"Hummus Y'all | Fresh Hummus Bowls in Raleigh, Durham & the Triangle","description":"Authentic Mediterranean hummus bowls with warm pita, made fresh in North Carolina. Order for delivery or Cary pickup, or find us at Triangle farmers markets.","path":"/","nav":"home"}-->
-<section class="hero">
-  <div class="wrap grid-2">
-    <div class="stack">
-      <span class="pill">Made fresh in North Carolina</span>
-      <h1>It's not a dip.<br>It's a meal.</h1>
-      <p class="lede">Authentic Mediterranean hummus bowls with warm pita, made with imported tahini and extra virgin olive oil. Delivered to your door, picked up in Cary, or at a farmers market near you.</p>
-      <div class="btn-row">
-        <a class="btn btn-primary" href="/order/">Order now</a>
-        <a class="btn btn-outline" href="#markets">Find us this week</a>
-      </div>
-    </div>
-    <video class="photo hero-photo" data-hero-video autoplay muted loop playsinline preload="auto" poster="/img/hero-video-poster.webp" width="540" height="540" aria-label="Hummus bowls being finished in our kitchen: olive oil, chickpeas, mushrooms and schug"><source src="/img/hero-video.webm" type="video/webm"><source src="/img/hero-video.mp4" type="video/mp4"></video>
+<!--{"title":"Hummus Y'all | Fresh Hummus Bowls in Raleigh, Durham & the Triangle","description":"Authentic Mediterranean hummus bowls with warm pita, made fresh in North Carolina. Order for delivery or Cary pickup, or find us at Triangle farmers markets.","path":"/","nav":"home","bodyClass":"page-home"}-->
+<section class="home-hero wrap" data-home-hero>
+  <div class="home-hero-text">
+    <p class="eyebrow" data-hero-eyebrow>Made in North Carolina</p>
+    <h1 class="big-word" data-hero-word style="--len:12">Fresh hummus</h1>
+    <p class="home-hero-detail" data-hero-detail>Authentic hummus bowls with warm pita, delivered to your door or picked up in Cary.</p>
+    <a class="btn btn-primary btn-big" href="#board" data-hero-button>See what we make</a>
+  </div>
+  <div class="home-hero-media">
+    <img src="/img/hero.webp" alt="Three hummus bowls topped with chickpeas, schug and onions" width="860" height="860" data-hero-photo>
+    <video data-hero-video hidden muted loop playsinline preload="none" poster="/img/hero-video-poster.webp" width="540" height="540" aria-label="Olive oil drizzled over hummus bowls in our kitchen, then close-ups of the finished bowls"><source src="/img/hero-video.webm" type="video/webm"><source src="/img/hero-video.mp4" type="video/mp4"></video>
   </div>
 </section>
 
-<div class="strip">
-  <ul class="wrap">
-    <li>No preservatives</li>
-    <li>Vegan &amp; vegetarian</li>
-    <li>Imported tahini &amp; extra virgin olive oil</li>
-    <li>Approved vendor at 6 NC farmers markets</li>
-  </ul>
-</div>
-
-<section class="section" id="menu">
+<section class="board dark" id="board" data-board>
   <div class="wrap">
-    <div class="section-head">
-      <div class="stack">
-        <h2>Our hummus bowls</h2>
-        <p>Every bowl comes with warm pita. Warm it for 30 seconds before serving.</p>
+    <h2 data-board-title>What we make</h2>
+    <div class="board-days" data-board-days role="group" aria-label="Which day?" hidden></div>
+    <p class="board-msg" data-board-msg role="status" hidden></p>
+    <div class="board-items">{{boardItems}}
+    </div>
+    <div class="board-cart" data-board-cart hidden>
+      <p data-board-total aria-live="polite">Tap + to start your order</p>
+      <a class="btn btn-primary btn-big" href="/order/#summary" data-board-checkout>Check out</a>
+    </div>
+  </div>
+</section>
+
+<section class="signup" id="signup">
+  <div class="wrap signup-inner">
+    <div>
+      <h2>Know when the next day opens</h2>
+      <p>We make small batches and some days sell out. Leave your email and we'll tell you when a new day opens.</p>
+    </div>
+    <form data-form="signup" data-thanks="You're on the list. We'll email you when a new day opens." novalidate>
+      <div class="signup-row">
+        <label for="s-email">Email<input id="s-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+        <button class="btn btn-dark btn-big" type="submit">Tell me</button>
       </div>
-      <a href="/order/" class="btn btn-outline">See menu &amp; order</a>
-    </div>
-    <div class="grid-cards">{{bowlCards}}
+      <div class="visually-hidden" aria-hidden="true"><label>Leave empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <p class="form-status" role="status" hidden></p>
+    </form>
+  </div>
+</section>
+
+<section class="week" id="markets">
+  <div class="wrap week-inner">
+    <img class="week-photo" src="/img/market-greensboro.webp" alt="The Hummus Y'all table at the Greensboro market" loading="lazy" width="900" height="1200">
+    <div class="week-main">
+      <h2>Where to get it</h2>
+      <p class="week-intro" data-sched="marketsIntro">{{marketsIntro}}</p>
+      <div data-week data-sched="marketsAll">{{marketsAll}}</div>
+      <div data-sched="marketsOther">{{marketsOther}}</div>
     </div>
   </div>
 </section>
 
-<section class="section" id="dips" style="padding-top:0">
-  <div class="wrap">
-    <div class="section-head">
-      <div class="stack">
-        <span class="pill pill-new">New</span>
-        <h2>Dips, spreads &amp; sweets</h2>
-        <p>Take the flavor home. Add a container to any order, or grab one at the market.</p>
-      </div>
+<section class="story" id="story">
+  <div class="wrap story-inner">
+    <div>
+      <h2>From our garage to your table</h2>
+      <p>We're a small family business that started selling hummus from our home garage. Thanks to you, we now bring it to Raleigh, Durham, Apex, Cary and beyond. Every bowl is still made and plated by hand.</p>
+      <blockquote>"I took home your Hummus with Schug and can only say Delicious! Will also say the pita you included is the best. Very glad I stopped at your table."</blockquote>
+      <p class="story-by">Kathie H.</p>
+      <a class="btn btn-outline" href="/about/">Meet the team</a>
     </div>
-    <div class="grid-cards">{{dipCards}}
-    </div>
-  </div>
-</section>
-
-<section class="section sand">
-  <div class="wrap stack" style="gap:40px">
-    <h2>Fresh hummus in 3 easy steps</h2>
-    <div class="grid-cards">
-      <div class="step"><span class="step-num">1</span><h3>Pick a day</h3><p>Choose an open day on the order page and see which bowls are available.</p></div>
-      <div class="step"><span class="step-num">2</span><h3>Delivery or Cary pickup</h3><p>Free pickup in Cary, or we deliver to your door for $8. Not home? Leave a cooler outside and we'll take care of the rest.</p></div>
-      <div class="step"><span class="step-num">3</span><h3>Warm it &amp; enjoy</h3><p>30 seconds in the microwave brings back that just-made flavor. Trust us.</p></div>
-    </div>
-    <div><a class="btn btn-primary" href="/order/">Start your order</a></div>
-  </div>
-</section>
-
-<section class="section" id="markets">
-  <div class="wrap grid-2" style="align-items:start">
-    <div class="stack">
-      <h2>Find us at the market</h2>
-      <p data-sched="marketsIntro">{{marketsIntro}}</p>
-      <p class="muted" style="font-size:15px">Hours can change with the season. Can't make it? <a href="/order/">Order online</a> for delivery or Cary pickup.</p>
-      <img src="/img/market-tasting.webp" alt="A tray of hummus samples with spoons at our farmers market table" class="photo hide-phone" style="height:420px;margin-top:8px" loading="lazy" width="900" height="724">
-    </div>
-    <div class="market-list" data-sched="marketsAll">{{marketsAll}}</div>
-  </div>
-</section>
-
-<section class="section-tight sand" id="hiring">
-  <div class="wrap" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px">
-    <div class="stack" style="gap:8px;max-width:640px">
-      <span class="pill">We're hiring</span>
-      <h2 style="font-size:clamp(28px,4vw,40px)">Love farmers markets? Join our team</h2>
-      <p style="margin:0">Run our booth on weekends or help in our Hillsborough kitchen. Flexible shifts, paid weekly.</p>
-    </div>
-    <a class="btn btn-primary" href="/jobs/?src=website">Apply now</a>
-  </div>
-</section>
-
-<section class="section dark" id="catering">
-  <div class="wrap grid-2">
-    <div class="stack">
-      <h2>A live hummus station at your next event</h2>
-      <p>Full-service catering, corporate lunches, and hands-on hummus workshops for small parties.</p>
-      <div class="btn-row">
-        <a class="btn btn-lime" href="/catering/#inquiry">Request a quote</a>
-        <a class="btn" href="/catering/" style="color:var(--cream)">Learn more</a>
-      </div>
-    </div>
-    <div class="grid-cards" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
-      <img src="/img/catering-spread.webp" alt="Catering spread with falafel and Israeli salad" class="photo" style="height:340px" loading="lazy" width="800" height="1067">
-      <img src="/img/catering-tent-team.webp" alt="The Hummus Y'all team serving at an outdoor event" class="photo" style="height:340px" loading="lazy" width="800" height="1067">
+    <div class="story-photos">
+      <img src="/img/alon-flambe.webp" alt="Alon cooking over a high flame in the commercial kitchen" loading="lazy" width="900" height="1012">
+      <img src="/img/team-plating.webp" alt="Two team members plating hummus bowls by hand" loading="lazy" width="768" height="1100">
     </div>
   </div>
 </section>
 
-<section class="section" id="story">
-  <div class="wrap stack" style="gap:40px">
-    <div class="grid-2">
-      <div class="stack">
-        <h2>From our garage to your table</h2>
-        <p>We're a small family business that started selling hummus from our home garage. Thanks to you, we now bring Mediterranean-style hummus to Raleigh, Durham, Apex, Cary and beyond.</p>
-        <p>Every bowl is made and plated by hand in our commercial kitchen.</p>
-        <a href="/about/" class="btn btn-outline" style="align-self:flex-start">Meet the team</a>
-      </div>
-      <div class="grid-cards" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
-        <img src="/img/alon-flambe.webp" alt="Alon cooking over a high flame in our commercial kitchen" class="photo" style="height:340px" loading="lazy" width="900" height="1012">
-        <img src="/img/team-plating.webp" alt="The team plating chickpea bowls in the kitchen" class="photo" style="height:340px" loading="lazy" width="768" height="1100">
-      </div>
-    </div>
-    <div class="grid-cards">
-      <figure class="quote"><blockquote>"I have never liked hummus until I tried yours. Now I can't stop."</blockquote><figcaption>M. Smith</figcaption></figure>
-      <figure class="quote"><blockquote>"I took home your Hummus with Schug and can only say Delicious! Will also say the pita you included is the best. Very glad I stopped at your table."</blockquote><figcaption>Kathie H.</figcaption></figure>
-      <figure class="quote"><blockquote>"I am the attractive old lady who bought your last dish of hummus this past Sunday. I think I might be addicted. 😏"</blockquote><figcaption>Susan S.</figcaption></figure>
+<section class="cater dark" id="catering">
+  <div class="wrap cater-inner">
+    <img src="/img/catering-tent-team.webp" alt="Two Hummus Y'all team members at their catering tent" loading="lazy" width="800" height="1067">
+    <div>
+      <h2>A hummus station at your event</h2>
+      <p>Live hummus stations, corporate lunches and hands-on workshops.</p>
+      <a class="btn btn-lime btn-big" href="/catering/">Plan your event</a>
     </div>
   </div>
 </section>

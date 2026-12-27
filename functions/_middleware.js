@@ -1,12 +1,13 @@
 // Runs on every page view:
 // - every HTML page gets the current skipped Sundays (set on the private orders page), so the
 //   "Next delivery" date is right without rebuilding the site;
-// - the homepage also gets this week's markets (from the operations sheet Plan tab) swapped in.
+// - the homepage also gets the open days (HY.openNow) and this week's markets (operations sheet Plan tab) swapped in.
 // Everything else (files, /api/…) passes straight through. If KV or the sheet can't be read,
 // the built version (site.json skipDates, "coming soon" markets) is shown.
 import marketsData from '../data/markets.json';
 import { getPlan } from './_lib/plan.js';
 import { skipDates } from './_lib/skip.js';
+import { cachedExtrasStatus } from './_lib/extras.js';
 import { scheduleFromPlan, scheduleBlocks } from '../lib/schedule.mjs';
 
 const { markets } = marketsData;
@@ -41,16 +42,20 @@ async function handle({ request, next, env, waitUntil }) {
   const fresh = new Request(request);
   fresh.headers.delete('if-none-match');
   fresh.headers.delete('if-modified-since');
-  const [res, skip, plan] = await Promise.all([
+  // The open days come with the homepage so the big day name shows right away; if Square is slow the page asks again itself.
+  const noAnswer = new Promise((r) => setTimeout(r, 1200));
+  const [res, skip, plan, open] = await Promise.all([
     next(fresh),
     skipDates(env).catch(() => null),
     home ? getPlan(env, waitUntil).catch(() => null) : null,
+    home ? Promise.race([cachedExtrasStatus(env, waitUntil).catch(() => undefined), noAnswer]) : undefined,
   ]);
   if (!(res.headers.get('content-type') || '').includes('text/html')) return res;
 
   let rw = new HTMLRewriter();
-  if (skip) {
-    const js = `<script>if(window.HY&&HY.site)HY.site.skipDates=${JSON.stringify(skip)};</script>`;
+  if (skip || open !== undefined) {
+    const js = '<script>if(window.HY&&HY.site){' + (skip ? `HY.site.skipDates=${JSON.stringify(skip)};` : '') +
+      (open !== undefined ? `HY.openNow=${JSON.stringify({ extras: open }).replace(/</g, '\\u003c')};` : '') + '}</script>';
     // Right after the page data script, before /js/site.js runs.
     rw = rw.on('script[src^="/js/site.js"]', { element(el) { el.before(js, { html: true }); } });
   }
