@@ -145,7 +145,7 @@
       var name = dayLabel(cart.day), n = 0, sum = 0, h = open.holiday;
       var date = fmt(cart.day, { month: 'long', day: 'numeric' }), far = isFar(cart.day);
       hero('Next fresh hummus' + (far ? ': ' + fmt(cart.day, { weekday: 'long' }) : ''), far ? date : name, (far ? open.window || '' : date + (open.window ? ', ' + open.window : '')) + (far && !open.window ? '' : '. ') +
-        (h && h.deliveryOnly ? 'Delivered for ' + money(HY.site.deliveryFee || 0) + '.' : 'Delivered for ' + money(HY.site.deliveryFee || 0) + ', or free pickup in ' + HY.site.pickupLocation.replace(/, NC$/, '') + '.'), "See what's left");
+        (h && h.deliveryOnly ? 'Delivered around the Triangle, NC for ' + money(HY.site.deliveryFee || 0) + '.' : 'Delivered around the Triangle, NC for ' + money(HY.site.deliveryFee || 0) + ', or free pickup in ' + HY.site.pickupLocation.replace(/, NC$/, '') + '.'), "See what's left");
       $$('[data-pick-day]', board).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pick-day') === cart.day)); });
       items.forEach(function (i) {
         var el = $('[data-bi="' + i.id + '"]'); if (!el) return;

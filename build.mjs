@@ -69,6 +69,7 @@ const blocks = {
   facebook: () => site.facebook,
   pickupLocation: () => esc(site.pickupLocation),
   deliveryArea: () => esc(site.deliveryArea),
+  deliveryTowns: () => { const t = (site.deliveryTowns || []).map(esc); return t.slice(0, -1).join(', ') + ' and ' + t[t.length - 1]; },
   year: () => String(new Date().getFullYear()),
 };
 
