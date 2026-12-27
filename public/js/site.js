@@ -428,7 +428,7 @@
     extrasPromise.then(function (x) {
       showExtras(x);
       // From the homepage's "Check out" button: go straight to the order summary.
-      if (location.hash === '#summary' && $('.order-side').offsetParent) $('#summary').scrollIntoView({ behavior: 'auto', block: 'start' });
+      if (location.hash === '#summary' && $('.order-side').offsetParent) $('#summary').scrollIntoView({ behavior: 'instant', block: 'start' });
     });
     zipInput.addEventListener('input', function () {
       var v = zipInput.value.replace(/\D/g, '').slice(0, 5);
