@@ -337,7 +337,7 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
   .big-word { font-size: min(176px, calc((100vw - 2 * clamp(18px, 4vw, 40px)) / (var(--len, 9) * .475))); }
 }
 @media (max-width: 600px) {
-  .nav { gap: 0 15px; font-size: 16px; }
+  .nav { width: 100%; justify-content: space-between; gap: 0 6px; font-size: clamp(14px, 4vw, 16px); }
   .home-hero { padding-top: 24px; }
   .board-cart .btn { width: 100%; }
   .story, .week, .cater { padding: 56px 0; }
