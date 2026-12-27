@@ -12,6 +12,7 @@ import { nextFulfillment, prettyDate } from '../_lib/fulfillment.js';
 import { skipDates } from '../_lib/skip.js';
 import { getAvailability } from '../_lib/availability.js';
 import { extrasStatus } from '../_lib/extras.js';
+import { isLimited, countTry } from '../_lib/limit.js';
 
 // Noon in North Carolina on the given YYYY-MM-DD, as an RFC 3339 timestamp (handles daylight saving).
 const noonNC = (iso) => {
@@ -47,14 +48,19 @@ export async function onRequestPost(ctx) {
   if (!isForm) return res;
   const data = await res.clone().json().catch(() => ({}));
   const origin = new URL(ctx.request.url).origin;
-  const to = data.url || `${origin}/order/?checkout_error=${encodeURIComponent(data.error || 'Checkout is temporarily unavailable.')}`;
-  return new Response(null, { status: 303, headers: { Location: to, 'Cache-Control': 'no-store' } });
+  if (data.url) return new Response(null, { status: 303, headers: { Location: data.url, 'Cache-Control': 'no-store' } });
+  // The message travels in a one-minute cookie, not in the link, so nobody can make a link to our site that shows their own text.
+  const msg = encodeURIComponent(data.error || 'Checkout is temporarily unavailable.');
+  return new Response(null, { status: 303, headers: { Location: `${origin}/order/?checkout_error=1`, 'Cache-Control': 'no-store',
+    'Set-Cookie': `hy_checkout_error=${msg}; Max-Age=60; Path=/order/; Secure; SameSite=Lax` } });
 }
 
 async function checkout({ request, env, waitUntil }, body) {
   if (!env.SQUARE_ACCESS_TOKEN || !env.SQUARE_LOCATION_ID) {
     return json({ error: 'Online checkout is being set up and will open soon.' }, 503);
   }
+  if (await isLimited(request, 'checkout', 40)) return json({ error: 'Too many tries in a short time. Please wait a few minutes.' }, 429);
+  await countTry(request, 'checkout', 10 * 60);
   if (site.ordersOpen === false) return json({ error: site.ordersClosedMessage }, 409);
 
   if (body.mode !== 'pickup' && body.mode !== 'delivery') return json({ error: 'Please choose delivery or pickup.' }, 400);

@@ -13,7 +13,27 @@ const { markets } = marketsData;
 const HOME = new Set(['/', '/index.html']);
 const isPage = (p) => !p.startsWith('/api/') && (p.endsWith('/') || p.endsWith('.html') || !/\.[a-z0-9]+$/i.test(p));
 
-export async function onRequest({ request, next, env, waitUntil }) {
+// Browser protections on every response: no showing our pages inside other sites, no file-type guessing,
+// always HTTPS, and no access to camera/microphone/location. (A _headers file wouldn't apply here,
+// because every request goes through this function.)
+const SECURITY = {
+  'Content-Security-Policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+  'X-Frame-Options': 'SAMEORIGIN',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Strict-Transport-Security': 'max-age=31536000',
+};
+
+export async function onRequest(ctx) {
+  const res = await handle(ctx);
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SECURITY)) out.headers.set(k, v);
+  if (new URL(ctx.request.url).pathname.startsWith('/admin')) out.headers.set('Cache-Control', 'private, no-store');
+  return out;
+}
+
+async function handle({ request, next, env, waitUntil }) {
   const url = new URL(request.url);
   if (request.method !== 'GET' || !isPage(url.pathname)) return next();
   const home = HOME.has(url.pathname);

@@ -341,8 +341,10 @@
     loadAvailability(dropUnavailable);
     // Coming back from the page-load fallback with a problem (see viaPage below).
     try {
-      var backErr = new URLSearchParams(window.location.search).get('checkout_error');
-      if (backErr) {
+      if (new URLSearchParams(window.location.search).get('checkout_error')) {
+        var ck = /(?:^|;\s*)hy_checkout_error=([^;]+)/.exec(document.cookie);
+        var backErr = ck ? decodeURIComponent(ck[1]) : 'Checkout is temporarily unavailable.';
+        document.cookie = 'hy_checkout_error=; Max-Age=0; Path=/order/; Secure; SameSite=Lax';
         errEl.textContent = backErr + ' Please try again, or email alon@hummusyall.com.';
         errEl.hidden = false;
         history.replaceState(null, '', window.location.pathname + window.location.hash);

@@ -13,7 +13,7 @@
  */
 var SECRET = 'CHANGE-ME';
 var NOTIFY = 'alon@hummusyall.com';
-var OPS_SHEET_ID = '1vZIVS0CRQHKjcXy4MOi1XUcaEG5HItekq6CbuNosDfQ';
+var OPS_SHEET_ID = 'PASTE-OPS-SHEET-ID';
 
 function doPost(e) {
   var body = JSON.parse(e.postData.contents || '{}');
