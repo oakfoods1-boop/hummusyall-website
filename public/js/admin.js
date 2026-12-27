@@ -96,50 +96,66 @@
   });
   load();
 
-  // ---------- Extra bowls (leftovers offered on days other than Sunday) ----------
+  // ---------- Open days: which days the website takes orders for, and what is available each day ----------
   var HYD = window.HY || {};
   var xBox = $('[data-extras-admin]');
   var items = ((HYD.menu && HYD.menu.bowls) || []).concat((HYD.menu && HYD.menu.extras) || []);
-  var xWindow = '';
+  var xWindow = '', openNow = [], amounts = {};   // amounts = { day: { itemId: '3' } } as typed
   function ncToday() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()); }
   function addDays(isoDay, n) { var d = new Date(isoDay + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function dayName(d) { var t = ncToday(); return (d === t ? 'Today · ' : d === addDays(t, 1) ? 'Tomorrow · ' : '') + prettyDay(d); }
+  function ticked() { return Array.prototype.map.call(document.querySelectorAll('[data-extras-days] input:checked'), function (c) { return c.value; }).sort(); }
   function showExtras(v) {
-    var cfg = v.config || {}, sold = v.sold || {}, open = v.open || [];
+    var cfg = v.config || {}, sold = v.sold || {}, byDay = cfg.byDay || {};
+    openNow = v.open || [];
     xWindow = cfg.window || v.defaultWindow || '';
     var pill = $('[data-extras-pill]');
-    pill.textContent = open.length ? 'On' : 'Off';
-    pill.className = 'pill' + (open.length ? ' pill-new' : '');
+    pill.textContent = openNow.length ? openNow.length + (openNow.length === 1 ? ' day open' : ' days open') : 'Closed';
+    pill.className = 'pill' + (openNow.length ? ' pill-new' : '');
     var st = $('[data-extras-status]');
-    if (!v.enabled) { st.hidden = false; st.textContent = 'Needs a one-time setup in Cloudflare before it can be used (ask Claude).'; }
-    else if (open.length) {
-      var left = Object.keys(cfg.stock || {}).map(function (id) {
-        var it = items.filter(function (i) { return i.id === id; })[0];
-        var n = (cfg.stock[id] || 0) - (sold[id] || 0);
-        return (it ? it.name : id) + ': ' + Math.max(0, n) + ' left' + (sold[id] ? ' (' + sold[id] + ' sold)' : '');
-      });
-      st.hidden = false;
-      st.innerHTML = '<strong>On the website now</strong> for ' + open.map(prettyDay).map(esc).join(' and ') + '.<br>' + left.map(esc).join(' · ');
-    } else { st.hidden = true; }
-    // Days: today and the next 5 days, except Sunday
+    st.hidden = false;
+    amounts = {};
+    if (!v.enabled) st.textContent = 'Needs a one-time setup in Cloudflare before it can be used (ask Claude).';
+    else if (!openNow.length) st.textContent = 'No days are open, so the website is not taking orders.';
+    else {
+      st.innerHTML = '<strong>On the website now</strong><br>' + openNow.map(function (d) {
+        amounts[d] = {};
+        var parts = Object.keys(byDay[d] || {}).map(function (id) {
+          var it = items.filter(function (i) { return i.id === id; })[0], s = (sold[d] || {})[id] || 0;
+          var left = Math.max(0, byDay[d][id] - s);
+          amounts[d][id] = left ? String(left) : '';
+          return esc(it ? it.name : id) + ': ' + left + ' left' + (s ? ' (' + s + ' sold)' : '');
+        });
+        return '<strong>' + esc(dayName(d)) + '</strong> · ' + parts.join(' · ');
+      }).join('<br>');
+    }
     var today = ncToday(), days = [];
-    for (var i = 0; days.length < 5 && i < 7; i++) { var d = addDays(today, i); if (new Date(d + 'T12:00:00Z').getUTCDay() !== 0) days.push(d); }
-    var chosen = (cfg.days || []).filter(function (d) { return open.indexOf(d) !== -1; });
-    if (!chosen.length) chosen = days.slice(0, 2);
+    for (var i = 0; i < 8; i++) days.push(addDays(today, i));
+    openNow.forEach(function (d) { if (days.indexOf(d) === -1) days.push(d); });
     $('[data-extras-days]').innerHTML = days.map(function (d) {
-      return '<label class="check"><input type="checkbox" value="' + d + '"' + (chosen.indexOf(d) !== -1 ? ' checked' : '') + '> ' + esc(d === today ? 'Today · ' + prettyDay(d) : prettyDay(d)) + '</label>';
+      return '<label class="check"><input type="checkbox" value="' + d + '"' + (openNow.indexOf(d) !== -1 ? ' checked' : '') + '> ' + esc(dayName(d)) + '</label>';
     }).join('');
-    var w = $('[data-extras-window]'); w.value = xWindow;
-    $('[data-extras-items]').innerHTML = items.filter(function (i) { return i.available !== false; }).map(function (i) {
-      var n = open.length ? Math.max(0, ((cfg.stock || {})[i.id] || 0) - (sold[i.id] || 0)) : '';
-      return '<label class="extras-item"><span>' + esc(i.name) + (i.size ? ' <span class="muted">' + esc(i.size) + '</span>' : '') + '</span>' +
-        '<input type="number" inputmode="numeric" min="0" max="500" data-stock="' + i.id + '" value="' + (n || '') + '" placeholder="0"></label>';
-    }).join('');
-    if (open.length) xBox.open = true;
+    $('[data-extras-window]').value = xWindow;
+    showAmounts();
+    xBox.open = true;
     applyWindows();
+  }
+  // One block of amounts per ticked day.
+  function showAmounts() {
+    var list = ticked();
+    $('[data-extras-items]').innerHTML = list.map(function (d, n) {
+      var a = amounts[d] || {};
+      return '<div class="day-amounts"><div class="day-amounts-head"><strong>' + esc(dayName(d)) + '</strong>' +
+        (n ? '<button class="btn btn-outline" type="button" data-copy-from="' + list[n - 1] + '" data-copy-to="' + d + '">Same as ' + esc(prettyDay(list[n - 1]).split(',')[0]) + '</button>' : '') + '</div>' +
+        '<div class="extras-items">' + items.filter(function (i) { return i.available !== false; }).map(function (i) {
+          return '<label class="extras-item"><span>' + esc(i.name) + (i.size ? ' <span class="muted">' + esc(i.size) + '</span>' : '') + '</span>' +
+            '<input type="number" inputmode="numeric" min="0" max="500" data-stock="' + i.id + '" data-stock-day="' + d + '" value="' + esc(a[i.id] || '') + '" placeholder="0"></label>';
+        }).join('') + '</div></div>';
+    }).join('') || '<p class="muted">Tick a day to enter what you have.</p>';
   }
   function xMsg(text, ok) { var m = $('[data-extras-msg]'); m.className = 'form-status ' + (ok ? 'ok' : 'err'); m.textContent = text; m.hidden = false; }
   function xLoad() {
-    fetch('/api/admin/extras', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(showExtras).catch(function () {});
+    fetch('/api/admin/extras', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(showExtras).catch(function () { xMsg('Could not load the open days. Please refresh the page.', false); });
   }
   function xSend(body, done) {
     fetch('/api/admin/extras', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -147,22 +163,37 @@
       .then(function (j) { showExtras(j); xMsg(done, true); })
       .catch(function (e) { xMsg(e.message, false); });
   }
-  // Emails for orders on an extra day use that day's time window.
+  // Emails for orders on an open day use the time window saved with the open days.
   function applyWindows() {
     var day = dayEl.value;
-    if (!day || new Date(day + 'T12:00:00Z').getUTCDay() === 0 || !xWindow) return;
+    if (!day || !xWindow || (new Date(day + 'T12:00:00Z').getUTCDay() === 0 && openNow.indexOf(day) === -1)) return;
     $('[data-pickup-window]').value = xWindow;
     $('[data-delivery-window]').value = 'between ' + xWindow.replace(/\s*[–-]\s*/, ' and ');
   }
   if (xBox) {
     dayEl.addEventListener('change', applyWindows);
-    $('[data-extras-save]').addEventListener('click', function () {
-      var stock = {};
-      Array.prototype.forEach.call(document.querySelectorAll('[data-stock]'), function (inp) { var v = parseInt(inp.value, 10); if (v > 0) stock[inp.getAttribute('data-stock')] = v; });
-      var days = Array.prototype.map.call(document.querySelectorAll('[data-extras-days] input:checked'), function (c) { return c.value; });
-      xSend({ days: days, stock: stock, window: $('[data-extras-window]').value }, 'Saved. The website shows these bowls now (it can take up to a minute).');
+    $('[data-extras-days]').addEventListener('change', showAmounts);
+    $('[data-extras-items]').addEventListener('input', function (e) {
+      var d = e.target.getAttribute('data-stock-day');
+      if (d) (amounts[d] = amounts[d] || {})[e.target.getAttribute('data-stock')] = e.target.value;
     });
-    $('[data-extras-off]').addEventListener('click', function () { xSend({ off: true }, 'Turned off. The website is back to Sunday only.'); });
+    $('[data-extras-items]').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-copy-from]');
+      if (!b) return;
+      amounts[b.getAttribute('data-copy-to')] = Object.assign({}, amounts[b.getAttribute('data-copy-from')]);
+      showAmounts();
+    });
+    $('[data-extras-save]').addEventListener('click', function () {
+      var byDay = {};
+      ticked().forEach(function (d) {
+        byDay[d] = {};
+        Object.keys(amounts[d] || {}).forEach(function (id) { var v = parseInt(amounts[d][id], 10); if (v > 0) byDay[d][id] = v; });
+      });
+      xSend({ byDay: byDay, window: $('[data-extras-window]').value }, 'Saved. The website shows these days now (it can take up to a minute).');
+    });
+    $('[data-extras-off]').addEventListener('click', function () {
+      if (confirm('Close all days? The website stops taking orders until you open a day again. Orders already paid are not affected.')) xSend({ off: true }, 'Closed. The website is not taking orders.');
+    });
     xLoad();
   }
   // ---------- Weeks off: Sundays with no website orders ----------

@@ -1,5 +1,6 @@
 // Same rule as the website: the next fulfillment day (Sunday) whose order cutoff hasn't passed, in North Carolina time.
 export function nextFulfillment(site, now = new Date()) {
+  if (site.sundayOrders === false) return null; // only the days Alon opens (functions/_lib/extras.js)
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(now).map((p) => [p.type, p.value]));

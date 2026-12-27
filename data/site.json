@@ -7,6 +7,9 @@
   "instagram": "https://www.instagram.com/hummusyall/",
   "facebook": "https://www.facebook.com/profile.php?id=61561486542995",
 
+  "_sundayOrders": "false = no automatic Sunday orders: the website only takes orders for the days Alon opens on the private orders page (Open days). true = the old weekly Sunday schedule comes back (fulfillmentWeekday, orderCutoff, skipDates).",
+  "sundayOrders": false,
+  "noDaysMessage": "No delivery or pickup days are open right now. Please check back soon, or find us at a farmers market.",
   "_orders": "Online orders are fulfilled on Sundays. Orders close Friday 11:59 PM (orderCutoff, weekday 5 = Friday); after that, new orders are for the following Sunday. The site shows the next Sunday automatically. Weeks off: Alon ticks Sundays to skip on the private orders page (\"Weeks off\", stored in KV); skipDates here is only used until he saves there once.",
   "fulfillmentWeekday": 0,
   "orderCutoff": { "weekday": 5, "hour": 23, "minute": 59 },
@@ -26,7 +29,7 @@
     { "name": "Wake County", "percentage": "2" },
     { "name": "Wake County Transit", "percentage": "0.5" }
   ],
-  "_extras": "Extra bowls (leftovers) for days other than Sunday are switched on from the private orders page. extraWindow = default pickup/delivery time on those days; same-day orders close at extraSameDayCutoff (NC time).",
+  "_extras": "Open days: Alon picks the days, and what is available each day, on the private orders page. extraWindow = default pickup/delivery time on those days; same-day orders close at extraSameDayCutoff (NC time).",
   "extraWindow": "9 AM – 7 PM",
   "extraSameDayCutoff": { "hour": 17, "minute": 0 },
   "_holiday": "Special order days (e.g. Christmas week): full menu, no stock limits, each day closes at 11:59 PM the night before (NC time). Shown like extra days; after the last day passes everything goes back to normal by itself. discountPercent is taken off the food (not the delivery fee) automatically at checkout.",

@@ -1,14 +1,19 @@
-<!--{"title":"Order Hummus Bowls Online | Hummus Y'all","description":"Order fresh hummus bowls, dips and spreads for Sunday delivery or pickup in Cary, NC.","path":"/order/","nav":"order","bodyClass":"page-order"}-->
+<!--{"title":"Order Hummus Bowls Online | Hummus Y'all","description":"Order fresh hummus bowls, dips and spreads for delivery in the Triangle or pickup in Cary, NC.","path":"/order/","nav":"order","bodyClass":"page-order"}-->
 <section class="section-tight">
   <div class="wrap order-layout">
     <div class="order-main">
       <div class="stack" style="gap:10px" data-order-head>
-        <h1 style="font-size:clamp(38px,5vw,54px)">Order for <span data-next-date>Sunday</span></h1>
-        <p>Fresh bowls made for Sunday. Every bowl includes warm pita. <strong>Order by <span data-cutoff>Friday</span> at 11:59 PM.</strong></p>
+        <h1 style="font-size:clamp(38px,5vw,54px)">Order hummus bowls</h1>
+        <p>Pick an open day and see what's available. Every bowl includes warm pita.</p>
       </div>
 
       <div class="note" data-orders-closed hidden></div>
       <div class="note note-extra" data-extras-note hidden></div>
+
+      <fieldset class="fulfil day-pick day-main" data-day-pick hidden>
+        <legend>Which day?</legend>
+        <div class="fulfil-options" data-day-options></div>
+      </fieldset>
 
       <p class="note" data-mode-hint>Choose your bowls below, then pick <strong>delivery ($8)</strong> or <strong>free pickup in {{pickupLocation}}</strong> in your order summary.</p>
 
@@ -40,18 +45,14 @@
         <h2>Your order</h2>
         <p class="muted" data-empty>No bowls yet. Tap + to add.</p>
         <div class="summary-lines" data-lines></div>
-        <fieldset class="fulfil day-pick" data-day-pick hidden>
-          <legend>Which day?</legend>
-          <div class="fulfil-options" data-day-options></div>
-        </fieldset>
         <fieldset class="fulfil" data-fulfil>
           <legend>How would you like your order?</legend>
           <div class="fulfil-options">
             <button type="button" class="fulfil-opt" aria-pressed="false" data-mode="delivery">
-              <strong>Delivery</strong><span>$8 · <span data-next-day>Sunday</span></span>
+              <strong>Delivery</strong><span>$8<span data-next-day></span></span>
             </button>
             <button type="button" class="fulfil-opt" aria-pressed="false" data-mode="pickup">
-              <strong>Pickup in Cary</strong><span>Free · <span data-next-day>Sunday</span></span>
+              <strong>Pickup in Cary</strong><span>Free<span data-next-day></span></span>
             </button>
           </div>
           <div class="field zip-field" data-zip-field hidden>

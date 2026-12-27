@@ -1,16 +1,16 @@
-// Extra bowls: leftovers Alon offers for pickup or delivery on days other than Sunday.
-// He enters the counts and days on the private orders page; they are kept in Cloudflare KV
-// (binding EXTRAS, key "current"). Without the binding the feature is simply off.
+// Open days: the days Alon takes website orders for, and how many of each item he has for each day.
+// He enters them on the private orders page; they are kept in Cloudflare KV (binding EXTRAS, key "current").
+// Without the binding, or with no open day, the website takes no orders.
 //
-// Stored: { days: ['YYYY-MM-DD', ...], stock: { itemId: count }, window: '9 AM – 7 PM', updatedAt }
-// The stock is one pile shared by all the extra days: what Alon has on hand when he saves. What's left =
-// stock − items in paid website orders for those days placed since he saved (counted live from Square).
+// Stored: { days: ['YYYY-MM-DD', ...], byDay: { 'YYYY-MM-DD': { itemId: count } }, window: '9 AM – 7 PM', updatedAt }
+// The counts are what he has when he saves. What's left = count − items in paid website orders for that day
+// placed since he saved (counted live from Square).
 import menu from '../../data/menu.json';
 import site from '../../data/site.json';
 import { square } from './square.js';
 
 const KEY = 'current';
-const CACHE_KEY = 'https://cache.hummusyall.internal/extras-v1';
+const CACHE_KEY = 'https://cache.hummusyall.internal/extras-v2';
 const CACHE_SECONDS = 30;
 const items = [...menu.bowls, ...menu.extras].filter((i) => i.available);
 const idByName = Object.fromEntries(items.map((i) => [(i.name + (i.size ? ` (${i.size})` : '')).toLowerCase(), i.id]));
@@ -42,37 +42,9 @@ export function openDays(cfg, now = new Date()) {
   return ((cfg && cfg.days) || []).filter((d) => d > today || (d === today && sameDayOpen)).sort();
 }
 
-// Items sold on the extra days since the counts were saved (paid website orders, not refunded).
-async function soldOn(env, cfg) {
-  const days = (cfg && cfg.days) || [];
-  if (!days.length) return {};
-  const since = cfg.updatedAt || new Date(Date.now() - 10 * 864e5).toISOString();
-  const want = new Set(days.flatMap((d) => [`web-${d}-pickup`, `web-${d}-delivery`]));
-  const sold = {};
-  let cursor, n = 0;
-  do {
-    const data = await square(env, '/v2/orders/search', {
-      method: 'POST',
-      body: {
-        location_ids: [env.SQUARE_LOCATION_ID], cursor, limit: 200,
-        query: { filter: { state_filter: { states: ['OPEN', 'COMPLETED'] }, date_time_filter: { created_at: { start_at: since } } } },
-      },
-    });
-    for (const o of data.orders || []) {
-      if (!want.has(o.reference_id || '') || !(o.tenders || []).length || (o.refunds || []).length) continue;
-      for (const li of o.line_items || []) {
-        const id = idByName[String(li.name || '').toLowerCase()];
-        if (id) sold[id] = (sold[id] || 0) + Number(li.quantity || 0);
-      }
-    }
-    cursor = data.cursor; n += (data.orders || []).length;
-  } while (cursor && n < 1000);
-  return sold;
-}
-
-// What customers can order on the extra days right now, or null when nothing is on offer.
-// { days: [...], window, remaining: { itemId: n }, unlimited: [itemId] }
-// remaining = items with something left; unlimited = items without a Plan column (pita, kept frozen)
+// What customers can order right now, or null when no day is open (see extrasStatus):
+// { days: [...], window, remainingByDay: { day: { itemId: n } }, remaining: (first day's), unlimited: [itemId] }
+// Days that are sold out are left out. unlimited = items without a Plan column (pita, kept frozen)
 // that Alon didn't count, which can always be added.
 // Holiday days from data/site.json (site.holiday): open until 11:59 PM the night before.
 // site.holiday.stock = { itemId: count } (only these items can be ordered; null = no limit);
@@ -84,8 +56,8 @@ export function holidayDays(now = new Date()) {
   return h.days.filter((d) => d > today).sort();
 }
 
-// Paid website orders per holiday day: { 'YYYY-MM-DD': { itemId: qty } }
-async function holidaySold(env, days, since) {
+// Items in paid website orders (not refunded) per day, for orders placed since `since`: { 'YYYY-MM-DD': { itemId: qty } }
+async function soldByDay(env, days, since) {
   const want = {};
   for (const d of days) { want[`web-${d}-pickup`] = d; want[`web-${d}-delivery`] = d; }
   const sold = Object.fromEntries(days.map((d) => [d, {}]));
@@ -115,7 +87,7 @@ async function holidayStatus(env, now) {
   const h = site.holiday;
   const stock = h.stock || {};
   const allDays = (h.days || []).slice().sort();
-  const sold = env && env.SQUARE_ACCESS_TOKEN ? await holidaySold(env, allDays, h.salesFrom || '2026-12-01T00:00:00Z') : {};
+  const sold = env && env.SQUARE_ACCESS_TOKEN ? await soldByDay(env, allDays, h.salesFrom || '2026-12-01T00:00:00Z') : {};
   const unlimited = Object.keys(stock).filter((id) => stock[id] === null && items.some((i) => i.id === id));
   const leftFor = (dayList) => {
     const r = {};
@@ -132,21 +104,29 @@ async function holidayStatus(env, now) {
     holiday: { name: h.name || '', discountPercent: Number(h.discountPercent) || 0, code: h.code || '', perDay: !!h.perDay, deliveryOnly: !!h.deliveryOnly } };
 }
 
+const tenDaysAgo = () => new Date(Date.now() - 10 * 864e5).toISOString();
+
 export async function extrasStatus(env, now = new Date()) {
   const hol = await holidayStatus(env, now);
   if (hol) return hol;
   const cfg = await readExtras(env);
   const days = openDays(cfg, now);
   if (!cfg || !days.length) return null;
-  const sold = env.SQUARE_ACCESS_TOKEN ? await soldOn(env, cfg) : {};
-  const remaining = {};
-  for (const [id, n] of Object.entries(cfg.stock || {})) {
-    const left = Math.floor(Number(n) || 0) - (sold[id] || 0);
-    if (left > 0 && items.some((i) => i.id === id)) remaining[id] = left;
+  const sold = env.SQUARE_ACCESS_TOKEN ? await soldByDay(env, days, cfg.updatedAt || tenDaysAgo()) : {};
+  const remainingByDay = {};
+  for (const d of days) {
+    const left = {};
+    for (const [id, n] of Object.entries((cfg.byDay || {})[d] || {})) {
+      const l = Math.floor(Number(n) || 0) - ((sold[d] || {})[id] || 0);
+      if (l > 0 && items.some((i) => i.id === id)) left[id] = l;
+    }
+    if (Object.keys(left).length) remainingByDay[d] = left;
   }
-  if (!Object.keys(remaining).length) return null;
-  const unlimited = items.filter((i) => !i.plan && !((cfg.stock || {})[i.id] > 0)).map((i) => i.id);
-  return { days, window: extraWindow(cfg), remaining, unlimited };
+  const open = Object.keys(remainingByDay).sort();
+  if (!open.length) return null;
+  const counted = new Set(open.flatMap((d) => Object.keys((cfg.byDay || {})[d] || {})));
+  const unlimited = items.filter((i) => !i.plan && !counted.has(i.id)).map((i) => i.id);
+  return { days: open, window: extraWindow(cfg), remaining: remainingByDay[open[0]], remainingByDay, unlimited };
 }
 
 // Same as extrasStatus, shared for 30 seconds (for every page view's banner and the order page).
@@ -157,8 +137,7 @@ export async function cachedExtrasStatus(env, waitUntil) {
     const hit = await cache.match(CACHE_KEY).catch(() => null);
     if (hit) return hit.json();
   }
-  let status = null;
-  try { status = await extrasStatus(env); } catch (e) { console.log('extras: status failed', e.message); }
+  const status = await extrasStatus(env); // a Square hiccup is passed on, so the page says "refresh" instead of "no days open"
   if (cache) {
     const put = cache.put(CACHE_KEY, new Response(JSON.stringify(status), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_SECONDS}` } }));
     if (waitUntil) waitUntil(put.catch(() => {})); else await put.catch(() => {});
@@ -169,6 +148,7 @@ export async function cachedExtrasStatus(env, waitUntil) {
 // For the private orders page: the saved settings plus what has sold so far.
 export async function extrasAdminView(env) {
   const cfg = await readExtras(env);
-  const sold = cfg && env.SQUARE_ACCESS_TOKEN ? await soldOn(env, cfg).catch(() => ({})) : {};
-  return { enabled: !!env.EXTRAS, config: cfg, sold, open: openDays(cfg), defaultWindow: site.extraWindow || '' };
+  const open = openDays(cfg);
+  const sold = open.length && env.SQUARE_ACCESS_TOKEN ? await soldByDay(env, open, cfg.updatedAt || tenDaysAgo()).catch(() => ({})) : {};
+  return { enabled: !!env.EXTRAS, config: cfg, sold, open, defaultWindow: site.extraWindow || '' };
 }

@@ -280,3 +280,13 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 .extras-days .check input { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--olive); }
 .skip-warn { color: var(--paprika, #C8502A); font-weight: 600; }
 .extras-admin summary .pill { white-space: nowrap; flex: none; }
+
+/* Open days */
+.announce a { color: inherit; font-weight: 600; text-decoration: underline; }
+.no-days .order-main .qty, .no-days .order-side, .no-days [data-mode-hint] { display: none; }
+.day-main .fulfil-options { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+.day-amounts { background: var(--cream); border: 1.5px solid #C9BFA8; border-radius: 16px; padding: 14px 16px; }
+.day-amounts-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.day-amounts-head .btn { padding: 6px 14px; font-size: 14px; min-height: 0; }
+.day-amounts .extras-item input { min-height: 44px; font: 600 17px/1 Poppins, sans-serif; text-align: center; border: 1.5px solid #C9BFA8; border-radius: 10px; background: #fff; color: var(--ink); }
+.day-amounts-head .btn { white-space: nowrap; flex: none; }

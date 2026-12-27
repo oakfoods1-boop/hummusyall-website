@@ -71,11 +71,12 @@ async function checkout({ request, env, waitUntil }, body) {
     .filter((i) => i.item && i.qty > 0 && i.qty <= 50);
   if (!items.length) return json({ error: 'Your order is empty.' }, 400);
 
-  // Which day: the usual Sunday, or one of the extra days with leftover bowls (functions/_lib/extras.js).
-  // Skipped Sundays (weeks we aren't producing) come from the private orders page.
+  // Which day: one of the open days from the private orders page (functions/_lib/extras.js).
+  // (With site.sundayOrders on, also the usual Sunday, minus the skipped ones.)
   const sunday = nextFulfillment({ ...site, skipDates: await skipDates(env) });
   const asked = /^\d{4}-\d{2}-\d{2}$/.test(String(body.day || '')) ? String(body.day) : '';
   const extraDay = asked && asked !== sunday;
+  if (!extraDay && !sunday) return json({ error: 'Please choose an open day for your order.', dayClosed: true }, 409);
   let date = sunday, windowText = '', extras = null;
   if (extraDay) {
     extras = await extrasStatus(env);

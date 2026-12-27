@@ -37,6 +37,7 @@
   function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function nextFulfillment() {
     var s = HY.site || {};
+    if (s.sundayOrders === false) return null; // only the days Alon opens (/api/extras)
     var wd = s.fulfillmentWeekday != null ? s.fulfillmentWeekday : 0;
     var cut = s.orderCutoff || { weekday: 6, hour: 23, minute: 59 };
     var skip = s.skipDates || [];
@@ -68,9 +69,10 @@
     if (bar) bar.innerHTML = '<strong>' + escapeHtml(HY.site.ordersClosedMessage) + '</strong>';
   }
 
-  // ---------- Available today (bowls on offer for days other than Sunday) ----------
-  // /api/extras answers { extras: null } normally; when Alon switches extras on (private orders page):
-  // { extras: { days: ['YYYY-MM-DD'], window: '9 AM – 7 PM', remaining: { itemId: n } } }
+  // ---------- Open days (Alon picks the days and what's available on each) ----------
+  // /api/extras answers { extras: null } when no day is open; otherwise
+  // { extras: { days: ['YYYY-MM-DD'], window: '9 AM – 7 PM', remainingByDay: { day: { itemId: n } } } }
+  var openDaysOnly = !!(HY.site && HY.site.sundayOrders === false), daysFailed = false;
   function dayLabel(isoDay, longForm) {
     var today = iso(nowInNC()), t = nowInNC(); t.setDate(t.getDate() + 1);
     var d = new Date(isoDay + 'T12:00:00');
@@ -78,10 +80,11 @@
     return longForm ? name + ', ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : name;
   }
   var extrasPromise = (HY.site && HY.site.ordersOpen === false) ? Promise.resolve(null)
-    : fetch('/api/extras', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) { return j.extras || null; }).catch(function () { return null; });
+    : fetch('/api/extras', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (j) { return j.extras || null; }).catch(function () { daysFailed = true; return null; });
   extrasPromise.then(function (x) {
     var bar = $('[data-announce]');
-    if (!x || !bar) return;
+    if (!bar) return;
+    if (!x) { if (openDaysOnly && !daysFailed && HY.site.ordersOpen !== false) bar.innerHTML = '<strong>' + escapeHtml(HY.site.noDaysMessage) + '</strong>'; return; }
     var names = x.days.map(function (d) { return dayLabel(d, false); });
     var when = names.length > 1 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : names[0];
     bar.classList.add('announce-extra');
@@ -120,7 +123,8 @@
       .then(function (j) { var ids = j.unavailable || []; markUnavailable(ids); if (cb) cb(ids); })
       .catch(function () {});
   }
-  if ($('[data-item]') && !$('[data-bowls]')) loadAvailability();
+  // (Only with the weekly Sunday schedule. With open days, the order page shows what's available each day.)
+  if (!openDaysOnly && $('[data-item]') && !$('[data-bowls]')) loadAvailability();
 
   // ---------- Order page ----------
   var bowlsEl = $('[data-bowls]');
@@ -163,14 +167,21 @@
     };
     var fulfil = $('[data-fulfil]');
     var nextLong = next ? next.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : 'Sunday';
-    // Extra days: the customer picks the day; Sunday stays the default.
-    var extras = null, sundayIso = next ? iso(next) : null;
+    // The customer picks one of the open days; the first one is chosen to start with.
+    var extras = null, daysLoaded = false, sundayIso = next ? iso(next) : null;
     var dayPick = $('[data-day-pick]'), dayOpts = $('[data-day-options]');
     var dayMsg = document.createElement('p'); dayMsg.className = 'fulfil-note'; dayMsg.hidden = true;
     if (dayPick) dayPick.appendChild(dayMsg);
     var inText = function (d) { var n = dayLabel(d, false); return n === 'Today' || n === 'Tomorrow' ? n.toLowerCase() : n; };
     var isExtra = function () { return !!(extras && state.day && state.day !== sundayIso && extras.days.indexOf(state.day) !== -1); };
     var remFor = function () { return (extras.remainingByDay && extras.remainingByDay[state.day]) || extras.remaining || {}; };
+    var noDays = function () { return openDaysOnly && daysLoaded && !extras; };
+    // What an item says when it isn't offered on the chosen day: another open day that has it, if any.
+    var elsewhere = function (id) {
+      if (sundayIso) return 'Sunday only';
+      var o = extras.days.filter(function (d) { return ((extras.remainingByDay || {})[d] || {})[id] > 0; })[0];
+      return o ? 'Available ' + inText(o) : 'Not available ' + inText(state.day);
+    };
     var limitFor = function (id) { return !isExtra() || (extras.unlimited || []).indexOf(id) !== -1 ? 50 : (remFor()[id] || 0); };
     var dayLong = function () { return isExtra() ? new Date(state.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : nextLong; };
     var pickupWin = function () { return isExtra() ? extras.window : HY.site.pickupWindow; };
@@ -181,7 +192,7 @@
       var cut = [];
       all.forEach(function (i) {
         var q = state.qty[i.id] || 0, lim = limitFor(i.id);
-        if (q > lim) { state.qty[i.id] = lim; cut.push(lim ? 'only ' + lim + ' × ' + i.name : i.name + ' (Sunday only)'); }
+        if (q > lim) { state.qty[i.id] = lim; cut.push(lim ? 'only ' + lim + ' × ' + i.name : i.name + ' (' + elsewhere(i.id).replace(/^./, function (c) { return c.toLowerCase(); }) + ')'); }
       });
       dayMsg.hidden = !cut.length;
       dayMsg.textContent = cut.length ? 'We changed your order for ' + inText(state.day) + ': ' + cut.join(', ') + '.' : '';
@@ -191,7 +202,7 @@
       dayPick.hidden = !extras;
       if (!extras) return;
       var opts = extras.days.map(function (d) {
-        return { d: d, top: dayLabel(d, true), sub: (extras.holiday ? (extras.holiday.discountPercent ? extras.holiday.discountPercent + '% off · ' : 'Limited · ') : 'Limited · ') + (extras.window || '') };
+        return { d: d, top: dayLabel(d, true), sub: openDaysOnly && !extras.holiday ? (extras.window || '') : (extras.holiday ? (extras.holiday.discountPercent ? extras.holiday.discountPercent + '% off · ' : 'Limited · ') : 'Limited · ') + (extras.window || '') };
       }).concat(sundayIso ? [{ d: sundayIso, top: nextLong, sub: 'Full menu' }] : []);
       dayOpts.innerHTML = opts.map(function (o) {
         var on = (state.day || sundayIso) === o.d;
@@ -205,14 +216,14 @@
       $$('[data-mode="pickup"]').forEach(function (b) { b.hidden = !!dOnly; });
       var lines = [], sub = 0, count = 0;
       all.forEach(function (i) {
-        var q = state.qty[i.id] || 0;
+        var q = noDays() ? 0 : state.qty[i.id] || 0;
         var out = $('[data-q="' + i.id + '"]'); if (out) out.textContent = q;
         var el = $('[data-item="' + i.id + '"]');
         if (el && !el.classList.contains('is-out')) {
           var lim = limitFor(i.id), lab = $('.day-limit', el);
           if (!lab) { lab = document.createElement('span'); lab.className = 'day-limit'; var ctl = $('.qty', el); if (ctl) ctl.parentNode.insertBefore(lab, ctl); }
           lab.hidden = !isExtra() || lim >= 50;
-          lab.textContent = !isExtra() ? '' : lim > 0 ? 'Only ' + lim + ' available ' + inText(state.day) : extras.holiday ? 'Not available that day' : 'Sunday only';
+          lab.textContent = !isExtra() ? '' : lim > 0 ? 'Only ' + lim + ' available ' + inText(state.day) : extras.holiday ? 'Not available that day' : elsewhere(i.id);
           el.classList.toggle('is-day-out', isExtra() && lim === 0);
           var inc = $('[data-inc="' + i.id + '"]'); if (inc) inc.disabled = isExtra() && q >= lim;
         }
@@ -236,9 +247,10 @@
       $('[data-total]').textContent = '$' + total.toFixed(2);
       $('[data-total-note]').textContent = state.mode === 'delivery' ? 'Delivery on ' + dayLong()
         : state.mode === 'pickup' ? 'Pickup in ' + HY.site.pickupLocation + ' on ' + dayLong() : '';
-      $$('[data-next-day]').forEach(function (el) { el.textContent = isExtra() ? dayLabel(state.day, false) : (next ? next.toLocaleDateString('en-US', { weekday: 'long' }) : 'Sunday'); });
+      $$('[data-next-day]').forEach(function (el) { el.textContent = isExtra() ? ' · ' + dayLabel(state.day, false) : (next ? ' · ' + next.toLocaleDateString('en-US', { weekday: 'long' }) : ''); });
       $$('[data-day]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-day') === (isExtra() ? state.day : sundayIso))); });
-      var closed = HY.site.ordersOpen === false || !next;
+      var closed = HY.site.ordersOpen === false || !(next || isExtra());
+      document.body.classList.toggle('no-days', noDays());
       var btn = $('[data-checkout]');
       var zs = zipStatus();
       btn.disabled = count === 0 || closed || zs === 'no';
@@ -260,7 +272,7 @@
       save();
     };
     var closedEl = $('[data-orders-closed]');
-    if (closedEl && (HY.site.ordersOpen === false || !next)) { closedEl.hidden = false; closedEl.textContent = HY.site.ordersClosedMessage; }
+    if (closedEl && (HY.site.ordersOpen === false || (!next && !openDaysOnly))) { closedEl.hidden = false; closedEl.textContent = HY.site.ordersClosedMessage; }
 
     document.addEventListener('click', function (e) {
       var t = e.target.closest('[data-inc],[data-dec],[data-mode],[data-day]');
@@ -289,13 +301,17 @@
       noteEl.addEventListener('input', function () { state.note = noteEl.value.slice(0, 250); showCount(); save(); });
     }
     var showExtras = function (x) {
-      extras = x;
+      extras = x; daysLoaded = !daysFailed;
+      if (closedEl && openDaysOnly && HY.site.ordersOpen !== false) {
+        closedEl.hidden = !!x;
+        closedEl.textContent = daysFailed ? "We couldn't load the open days. Please refresh the page." : HY.site.noDaysMessage;
+      }
       if (extras && state.day && extras.days.indexOf(state.day) === -1) state.day = null;
       if (!extras) state.day = null;
-      if (extras && extras.holiday && !state.day) state.day = extras.days[0];
+      if (extras && (extras.holiday || openDaysOnly) && !state.day) state.day = extras.days[0];
       var note = $('[data-extras-note]');
       if (note) {
-        note.hidden = !extras;
+        note.hidden = !extras || (openDaysOnly && !extras.holiday);   // the day buttons already say it
         if (extras && extras.holiday) {
           var head = $('[data-order-head]');
           if (head) {
@@ -338,7 +354,7 @@
       }
       render();
     };
-    loadAvailability(dropUnavailable);
+    if (!openDaysOnly) loadAvailability(dropUnavailable);
     // Coming back from the page-load fallback with a problem (see viaPage below).
     try {
       if (new URLSearchParams(window.location.search).get('checkout_error')) {
@@ -380,7 +396,7 @@
         .then(function (res) {
           if (!res.j) { viaPage(); return; }
           if (res.j && res.j.unavailable) { markUnavailable(res.j.unavailable); res.j.unavailable.forEach(function (id) { state.qty[id] = 0; }); }
-          if (res.j && res.j.remaining && extras) { extras.remaining = res.j.remaining; if (extras.remainingByDay && state.day) extras.remainingByDay[state.day] = res.j.remaining; extras.unlimited = res.j.unlimited || extras.unlimited; fitCart(); }
+          if (res.j && res.j.remaining && extras) { extras.remaining = res.j.remaining; if (extras.remainingByDay && state.day) extras.remainingByDay[state.day] = res.j.remaining; extras.unlimited = res.j.unlimited || extras.unlimited; fitCart(); render(); }
           if (res.j && res.j.dayClosed) { fetch('/api/extras', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { showExtras(j.extras || null); }).catch(function () {}); }
           if (!res.ok || !res.j.url) throw new Error(res.j && res.j.error || 'Checkout is not available right now.');
           window.location.href = res.j.url;
