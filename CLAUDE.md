@@ -2,7 +2,7 @@
 
 - Owner: Alon (Hummus Y'all / Oak Foods LLC). Non-developer; explain changes in plain words, deliver a preview before going live.
 - Content lives in `data/*.json`; pages in `src/pages` (first line is a JSON settings comment); build with `node build.mjs`. Never edit `dist/`.
-- Design (new-design branch, Dec 2026, chosen by Alon: "A + C"): lime #DFE777 tops, dark green #1B2A14, cream #F6F7E6, paprika #B84520 buttons; Big Shoulders Display headings, Figtree body, both self-hosted in `public/fonts`. Tokens in `public/css/site.css` `:root`; homepage styles at the end of that file.
+- Design (live since 2026-12-27, chosen by Alon: "A + C"): lime #DFE777 tops, dark green #1B2A14, cream #F6F7E6, paprika #B84520 buttons; Big Shoulders Display headings, Figtree body, both self-hosted in `public/fonts`. Tokens in `public/css/site.css` `:root`; homepage styles at the end of that file.
 - Homepage: the big word is the next open day (drizzle video while days are open, 3-bowl photo when none are). While no day is open it shows `breakNotice.eyebrow/headline` from data/site.json until its date, then "Coming soon". The order board shares the saved cart (`hy-cart-v1`) with /order/, where delivery/pickup and payment happen. Alon wants bowls, not his own photo, at the top.
 - Email sign-up on the homepage posts to /api/form as `signup` -> tab "Email sign-ups" in the Website Inquiries sheet (no script change needed). Alon sends the emails himself.
 - Checkout prices come only from `data/menu.json` (server side). Keep it that way.
