@@ -137,7 +137,7 @@
       var town = HY.site.pickupLocation.replace(/, NC$/, ''), dOnly = x.holiday && x.holiday.deliveryOnly;
       hero('Next fresh hummus' + (far ? ': ' + fmt(first, { weekday: 'long' }) : ''), far ? date : dayLabel(first),
         (far ? '' : date + (x.window ? ', ' : '. ')) + (x.window ? x.window + '. ' : '') +
-        'Delivered around the Triangle, NC for ' + money(HY.site.deliveryFee || 0) + (dOnly ? '.' : ', or free pickup in ' + town + '.'));
+        'Delivered around the Triangle, NC' + (dOnly ? '.' : ' or free pickup in ' + town + '.'));
       var orderUrl = function (d) { return BASE + 'order/?day=' + d; };
       $$('[data-day-links]').forEach(function (el) {
         el.innerHTML = x.days.map(function (d) {
