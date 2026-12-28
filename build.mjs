@@ -26,12 +26,9 @@ const fmtDate = (iso, opts) => new Date(iso + 'T12:00:00').toLocaleDateString('e
 
 // ---------- blocks that pages can drop in with {{name}} ----------
 const blocks = {
-  // Homepage order board. site.js adds the days, what's left and the + / − buttons.
-  boardItems: () => [...menu.bowls, ...menu.extras].filter((x) => x.available).map((x) => `
-      <article class="bi" data-bi="${x.id}">
-        ${img(x.image, '', '', ' width="100" height="100"')}
-        <div class="bi-info"><h3>${esc(x.short || x.name)}</h3><p data-bi-line>${money(x.price)}</p></div>
-      </article>`).join(''),
+  // Homepage food photos. Ordering happens on the order page only.
+  gallery: () => menu.bowls.filter((x) => x.available).map((x) => `
+      <figure>${img(x.image, x.name, '', ' width="700" height="700" loading="lazy"')}<figcaption>${esc(x.short || x.name)}</figcaption></figure>`).join(''),
 
   // Homepage + Markets page: this week's markets (wrapped so the live site can swap them in)
   ...Object.fromEntries(Object.entries(scheduleBlocks(schedule, markets)).map(([k, f]) => [k, f])),

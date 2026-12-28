@@ -1,7 +1,7 @@
 {
   "_note": "Prices are in dollars. The checkout reads prices from this file, so changing a price here changes what customers pay. Set available to false to hide an item.",
   "_plan": "plan = the column name in the operations sheet Plan tab. If that column's TOTAL is 0, the item shows as Not available this week. Items without plan (pita) are always available.",
-  "_short": "short = the name on the homepage order board (the full name is used everywhere else, including Square).",
+  "_short": "short = the name under the homepage photos (the full name is used everywhere else, including Square).",
   "bowls": [
     { "id": "sabich", "short": "Sabich", "plan": "Sabich", "name": "Hummus Sabich", "price": 17, "image": "bowl-sabich", "available": true,
       "description": "Fried eggplant and a hard-boiled egg over creamy hummus, with tangy tahini sauce, parsley and sumac." },

@@ -113,102 +113,40 @@
   // (Only with the weekly Sunday schedule. With open days, the order page shows what's available each day.)
   if (!openDaysOnly && $('[data-item]') && !$('[data-bowls]')) loadAvailability();
 
-  // ---------- Homepage: big day name, order board, open days in the "Where to get it" list ----------
-  // Uses the same saved cart as the order page, where the customer picks delivery or pickup and pays.
-  var board = $('[data-board]');
-  if (board && HY.menu) (function () {
-    var KEY = 'hy-cart-v1', cart = { qty: {}, day: null }, open = null;
-    try { var c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c && c.qty) cart = c; } catch (e) {}
-    var store = function () { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} };
-    var items = HY.menu.bowls.concat(HY.menu.extras);
-    var lower = function (n) { return n === 'Today' || n === 'Tomorrow' ? n.toLowerCase() : n; };
+  // ---------- Homepage: big day name and day buttons ----------
+  // Each day button opens the order page with that day already chosen (/order/?day=2027-01-08).
+  if ($('[data-home-hero]')) (function () {
     var fmt = function (d, o) { return new Date(d + 'T12:00:00').toLocaleDateString('en-US', o); };
-    var left = function (id) { return (open.unlimited || []).indexOf(id) !== -1 ? 50 : ((open.remainingByDay || {})[cart.day] || {})[id] || 0; };
-    var hero = function (eyebrow, word, detail, button) {
+    var hero = function (eyebrow, word, detail) {
       $('[data-hero-eyebrow]').textContent = eyebrow;
       var w = $('[data-hero-word]'); w.textContent = word; w.style.setProperty('--len', Math.max(7, word.length + 0.7 * (word.match(/[mw]/gi) || []).length));  // M and W are wide letters
       $('[data-hero-detail]').textContent = detail;
-      $('[data-hero-button]').textContent = button;
     };
-    var msg = $('[data-board-msg]');
-    // Keep the cart within what's left on the chosen day, and say so.
-    var fit = function () {
-      var cut = [];
-      items.forEach(function (i) {
-        var q = cart.qty[i.id] || 0, l = left(i.id);
-        if (q > l) { cart.qty[i.id] = l; cut.push(l ? 'only ' + l + ' × ' + (i.short || i.name) : 'no ' + (i.short || i.name)); }
-      });
-      msg.hidden = !cut.length;
-      msg.textContent = cut.length ? 'We changed your order for ' + lower(dayLabel(cart.day)) + ': ' + cut.join(', ') + '.' : '';
-    };
-    var draw = function () {
-      var name = dayLabel(cart.day), n = 0, sum = 0, h = open.holiday;
-      var date = fmt(cart.day, { month: 'long', day: 'numeric' }), far = isFar(cart.day);
-      hero('Next fresh hummus' + (far ? ': ' + fmt(cart.day, { weekday: 'long' }) : ''), far ? date : name, (far ? open.window || '' : date + (open.window ? ', ' + open.window : '')) + (far && !open.window ? '' : '. ') +
-        (h && h.deliveryOnly ? 'Delivered around the Triangle, NC for ' + money(HY.site.deliveryFee || 0) + '.' : 'Delivered around the Triangle, NC for ' + money(HY.site.deliveryFee || 0) + ', or free pickup in ' + HY.site.pickupLocation.replace(/, NC$/, '') + '.'), "See what's left");
-      $$('[data-pick-day]', board).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pick-day') === cart.day)); });
-      items.forEach(function (i) {
-        var el = $('[data-bi="' + i.id + '"]'); if (!el) return;
-        var l = left(i.id), q = cart.qty[i.id] || 0;
-        n += q; sum += q * i.price;
-        el.classList.toggle('off', !l);
-        $('[data-bi-line]', el).textContent = money(i.price) + (l >= 50 ? '' : l ? ' · ' + l + ' left' : ' · not ' + (name === 'Today' || name === 'Tomorrow' ? lower(name) : 'this day'));
-        $('output', el).textContent = q;
-        $('[data-add]', el).disabled = q >= l;
-        $('[data-less]', el).disabled = q < 1;
-      });
-      $('[data-board-total]').textContent = n ? n + (n === 1 ? ' item' : ' items') + ' · ' + money(sum) : 'Tap + to start your order';
-      var go = $('[data-board-checkout]');
-      go.textContent = 'Check out for ' + lower(name); go.hidden = !n;
-      store();
-    };
-    var pick = function (d) { cart.day = d; fit(); draw(); };
     var photo = $('[data-hero-photo]'), video = $('[data-hero-video]');
 
     extrasPromise.then(function (x) {
       if (!x) {
         var b = HY.site.breakNotice, onBreak = b && b.headline && iso(nowInNC()) <= b.until;
-        if (HY.site.ordersOpen === false) hero('Next fresh hummus', 'Coming soon', HY.site.ordersClosedMessage, 'See what we make');
-        else if (daysFailed) hero('Made in North Carolina', 'Fresh hummus', "We couldn't load the open days. Please refresh the page.", 'See what we make');
-        else hero(onBreak ? b.eyebrow : 'Next fresh hummus', onBreak ? b.headline : 'Coming soon', noDaysText(), 'See what we make');
+        if (HY.site.ordersOpen === false) hero('Next fresh hummus', 'Coming soon', HY.site.ordersClosedMessage);
+        else if (daysFailed) hero('Made in North Carolina', 'Fresh hummus', "We couldn't load the open days. Please refresh the page.");
+        else hero(onBreak ? b.eyebrow : 'Next fresh hummus', onBreak ? b.headline : 'Coming soon', noDaysText());
         document.body.classList.add('hero-ready');
         return;
       }
-      open = x;
-      if (x.days.indexOf(cart.day) === -1) cart.day = x.days[0];
-      $('[data-board-title]').className = 'visually-hidden';
-      var daysEl = $('[data-board-days]');
-      daysEl.innerHTML = x.days.map(function (d) {
-        var nm = dayLabel(d); if (nm !== 'Today' && nm !== 'Tomorrow') nm = fmt(d, { weekday: 'short' });
-        return '<button type="button" data-pick-day="' + d + '">' + nm + ', ' + fmt(d, { month: 'short', day: 'numeric' }) + '</button>';
-      }).join('');
-      daysEl.hidden = false; $('[data-board-cart]').hidden = false;
-      items.forEach(function (i) {
-        var el = $('[data-bi="' + i.id + '"]'); if (!el) return;
-        var nm = escapeHtml(i.short || i.name), q = document.createElement('div');
-        q.className = 'bi-qty';
-        q.innerHTML = '<button type="button" data-less="' + i.id + '" aria-label="Remove one ' + nm + '">−</button><output aria-live="polite">0</output><button type="button" class="plus" data-add="' + i.id + '" aria-label="Add one ' + nm + '">+</button>';
-        el.appendChild(q);
+      var first = x.days[0], date = fmt(first, { month: 'long', day: 'numeric' }), far = isFar(first);
+      var town = HY.site.pickupLocation.replace(/, NC$/, ''), dOnly = x.holiday && x.holiday.deliveryOnly;
+      hero('Next fresh hummus' + (far ? ': ' + fmt(first, { weekday: 'long' }) : ''), far ? date : dayLabel(first),
+        (far ? '' : date + (x.window ? ', ' : '. ')) + (x.window ? x.window + '. ' : '') +
+        'Delivered around the Triangle, NC for ' + money(HY.site.deliveryFee || 0) + (dOnly ? '.' : ', or free pickup in ' + town + '.'));
+      var orderUrl = function (d) { return BASE + 'order/?day=' + d; };
+      $$('[data-day-links]').forEach(function (el) {
+        el.innerHTML = x.days.map(function (d) {
+          var nm = dayLabel(d); if (nm !== 'Today' && nm !== 'Tomorrow') nm = fmt(d, { weekday: 'long' });
+          return '<a href="' + orderUrl(d) + '"><span><strong>' + nm + '</strong> ' + fmt(d, { month: 'short', day: 'numeric' }) + '</span><span aria-hidden="true">→</span></a>';
+        }).join('');
       });
-      // Open days join the markets list, in date order.
-      var week = $('[data-week]');
-      if (week) x.days.forEach(function (d) {
-        var r = document.createElement('div'); r.className = 'wk'; r.setAttribute('data-date', d);
-        r.innerHTML = '<div class="wk-date"><span>' + fmt(d, { weekday: 'short' }) + '</span><b>' + fmt(d, { day: 'numeric' }) + '</b></div><div class="wk-info"><p class="wk-name">' +
-          (x.holiday && x.holiday.deliveryOnly ? 'Delivery' : 'Delivery or ' + escapeHtml(HY.site.pickupLocation.replace(/, NC$/, '')) + ' pickup') + '</p><p>' + escapeHtml(x.window || '') + '</p></div>' +
-          '<a class="btn btn-primary btn-sm" href="#board" data-pick-day="' + d + '" aria-label="Order for ' + fmt(d, { weekday: 'long', month: 'long', day: 'numeric' }) + '">Order</a>';
-        var after = $$('.wk', week).filter(function (e) { return e.getAttribute('data-date') >= d; })[0];
-        week.insertBefore(r, after || null);
-      });
-      document.addEventListener('click', function (e) {
-        var t = e.target.closest('[data-pick-day],[data-add],[data-less]');
-        if (!t || t.disabled) return;
-        if (t.hasAttribute('data-pick-day')) { pick(t.getAttribute('data-pick-day')); return; }
-        var id = t.getAttribute('data-add') || t.getAttribute('data-less');
-        cart.qty[id] = Math.max(0, Math.min(left(id), (cart.qty[id] || 0) + (t.hasAttribute('data-add') ? 1 : -1)));
-        msg.hidden = true; draw();
-      });
-      pick(cart.day);
+      $$('[data-day-choice]').forEach(function (el) { el.hidden = false; });
+      $('[data-hero-button]').hidden = true;
       // The olive oil video plays while days are open; visitors who prefer less motion keep the photo.
       if (video && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
         photo.hidden = true; video.hidden = false;
@@ -244,6 +182,9 @@
     var CART_KEY = 'hy-cart-v1';
     var state = { qty: {}, mode: null };
     try { var saved = JSON.parse(localStorage.getItem(CART_KEY) || 'null'); if (saved && saved.qty) { state.qty = saved.qty; state.day = saved.day || null; } } catch (e) {}
+    // Arriving from a homepage day button (/order/?day=2027-01-08): start on that day.
+    var askedDay = (/[?&]day=(\d{4}-\d\d-\d\d)(?:&|$)/.exec(location.search) || [])[1];
+    if (askedDay) { state.day = askedDay; history.replaceState(null, '', location.pathname + location.hash); }
     // Delivery vs pickup is always an active choice on each visit (nothing pre-selected).
     var save = function () { try { localStorage.setItem(CART_KEY, JSON.stringify(state)); } catch (e) {} };
     var all = HY.menu.bowls.concat(HY.menu.extras);
@@ -337,6 +278,7 @@
           lab.hidden = !isExtra() || lim >= 50;
           lab.textContent = !isExtra() ? '' : lim > 0 ? 'Only ' + lim + ' available ' + inText(state.day) : extras.holiday ? 'Not available that day' : elsewhere(i.id);
           el.classList.toggle('is-day-out', isExtra() && lim === 0);
+          el.style.order = isExtra() && lim === 0 ? 1 : '';   // what's available that day comes first
           var inc = $('[data-inc="' + i.id + '"]'); if (inc) inc.disabled = isExtra() && q >= lim;
         }
         if (q > 0) { lines.push('<div><span>' + q + ' × ' + escapeHtml(i.name) + '</span><span>' + money(q * i.price) + '</span></div>'); sub += q * i.price; count += q; }
@@ -447,7 +389,7 @@
     };
     extrasPromise.then(function (x) {
       showExtras(x);
-      // From the homepage's "Check out" button: go straight to the order summary.
+      // Links to /order/#summary go straight to the order summary.
       if (location.hash === '#summary' && $('.order-side').offsetParent) $('#summary').scrollIntoView({ behavior: 'instant', block: 'start' });
     });
     zipInput.addEventListener('input', function () {

@@ -4,7 +4,11 @@
     <p class="eyebrow" data-hero-eyebrow>Made in North Carolina</p>
     <h1 class="big-word" data-hero-word style="--len:12">Fresh hummus</h1>
     <p class="home-hero-detail" data-hero-detail>Authentic hummus bowls with warm pita, delivered around the Triangle, NC or picked up in Cary.</p>
-    <a class="btn btn-primary btn-big" href="#board" data-hero-button>See what we make</a>
+    <div class="day-choice" data-day-choice hidden>
+      <p class="day-choice-title">Choose your day to order</p>
+      <div class="day-links" data-day-links></div>
+    </div>
+    <a class="btn btn-primary btn-big" href="#bowls" data-hero-button>See our bowls</a>
   </div>
   <div class="home-hero-media">
     <img src="/img/hero.webp" alt="Three hummus bowls topped with chickpeas, schug and onions" width="860" height="860" data-hero-photo>
@@ -12,16 +16,15 @@
   </div>
 </section>
 
-<section class="board dark" id="board" data-board>
+<section class="gallery dark" id="bowls" data-gallery>
   <div class="wrap">
-    <h2 data-board-title>What we make</h2>
-    <div class="board-days" data-board-days role="group" aria-label="Which day?" hidden></div>
-    <p class="board-msg" data-board-msg role="status" hidden></p>
-    <div class="board-items">{{boardItems}}
+    <h2>It's not a dip. It's a meal.</h2>
+    <p class="gallery-lede">Every bowl comes with warm pita. The selection changes from day to day.</p>
+    <div class="gallery-grid">{{gallery}}
     </div>
-    <div class="board-cart" data-board-cart hidden>
-      <p data-board-total aria-live="polite">Tap + to start your order</p>
-      <a class="btn btn-primary btn-big" href="/order/#summary" data-board-checkout>Check out</a>
+    <div class="day-choice" data-day-choice hidden>
+      <p class="day-choice-title">Hungry? Choose your day</p>
+      <div class="day-links" data-day-links></div>
     </div>
   </div>
 </section>
@@ -53,7 +56,7 @@
         <p>{{deliveryTowns}}. We don't ship. Your ZIP code is checked before you pay.</p>
       </div>
       <p class="week-intro" data-sched="marketsIntro">{{marketsIntro}}</p>
-      <div data-week data-sched="marketsAll">{{marketsAll}}</div>
+      <div data-sched="marketsAll">{{marketsAll}}</div>
       <div data-sched="marketsOther">{{marketsOther}}</div>
     </div>
   </div>
