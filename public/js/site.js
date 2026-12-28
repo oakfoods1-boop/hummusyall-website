@@ -134,7 +134,7 @@
         return;
       }
       var town = HY.site.pickupLocation.replace(/, NC$/, ''), dOnly = x.holiday && x.holiday.deliveryOnly;
-      hero('Next fresh hummus: choose your day', '', x.window ? 'Delivery and pickup are ' + x.window + '.' : '');
+      hero('Next fresh hummus: pick a day', '', x.window ? 'Delivery and pickup are ' + x.window + '.' : '');
       var orderUrl = function (d) { return BASE + 'order/?day=' + d; };
       $$('[data-day-links]').forEach(function (el) {
         el.innerHTML = x.days.map(function (d) {
