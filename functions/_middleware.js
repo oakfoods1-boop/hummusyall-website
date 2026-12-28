@@ -34,8 +34,28 @@ export async function onRequest(ctx) {
   return out;
 }
 
+// iPhones only play a video when the server can send it in pieces ("Range" requests), which the file hosting may not do.
+async function videoPiece(request, next) {
+  const full = new Request(request);
+  ['range', 'if-range', 'if-none-match', 'if-modified-since'].forEach((h) => full.headers.delete(h));
+  const res = await next(full);
+  const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') || '');
+  if (res.status !== 200 || !m || (!m[1] && !m[2])) return res;
+  const data = await res.arrayBuffer(), size = data.byteLength;
+  const start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+  const end = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  const headers = new Headers(res.headers);
+  headers.delete('content-encoding');
+  headers.set('Accept-Ranges', 'bytes');
+  if (start > end) { headers.set('Content-Range', `bytes */${size}`); headers.delete('content-length'); return new Response(null, { status: 416, headers }); }
+  headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
+  headers.set('Content-Length', String(end - start + 1));
+  return new Response(data.slice(start, end + 1), { status: 206, headers });
+}
+
 async function handle({ request, next, env, waitUntil }) {
   const url = new URL(request.url);
+  if (request.method === 'GET' && /\.(mp4|webm)$/.test(url.pathname) && request.headers.has('range')) return videoPiece(request, next);
   if (request.method !== 'GET' || !isPage(url.pathname)) return next();
   const home = HOME.has(url.pathname);
   // Ask for the full page (not "unchanged since last time"), so the dates and schedule are always fresh.

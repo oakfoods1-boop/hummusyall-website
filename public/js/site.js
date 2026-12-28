@@ -212,7 +212,27 @@
       // The olive oil video plays while days are open; visitors who prefer less motion keep the photo.
       if (video && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
         photo.hidden = true; video.hidden = false;
-        var p = video.play(); if (p && p.catch) p.catch(function () {});
+        video.muted = true; video.autoplay = true;
+        var moving = false, swapped = false;
+        var tryPlay = function () { if (swapped || !video.paused) return; var p = video.play(); if (p && p.catch) p.catch(function () {}); };
+        video.addEventListener('timeupdate', function () { if (video.currentTime > 0.2) moving = true; });
+        ['canplay', 'suspend'].forEach(function (n) { video.addEventListener(n, tryPlay); });
+        ['pageshow', 'touchend', 'click'].forEach(function (n) { window.addEventListener(n, tryPlay, { passive: true }); });
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) tryPlay(); });
+        tryPlay();
+        // Some phones refuse to start videos (iPhone Low Power Mode). A moving picture is always allowed, so show that instead.
+        var check = function () {
+          if (moving || swapped) return;
+          if (document.hidden) { setTimeout(check, 3000); return; }
+          var pic = new Image();
+          pic.onload = function () {
+            if (moving) return;
+            swapped = true; video.pause();
+            photo.src = pic.src; photo.alt = video.getAttribute('aria-label'); photo.hidden = false; video.hidden = true;
+          };
+          pic.src = '/img/hero-drizzle.webp';
+        };
+        setTimeout(check, 3000);
       }
       document.body.classList.add('hero-ready');
     });
