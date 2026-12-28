@@ -26,9 +26,8 @@ const fmtDate = (iso, opts) => new Date(iso + 'T12:00:00').toLocaleDateString('e
 
 // ---------- blocks that pages can drop in with {{name}} ----------
 const blocks = {
-  // Homepage food photos. Ordering happens on the order page only.
-  gallery: () => menu.bowls.filter((x) => x.available).map((x) => `
-      <figure>${img(x.image, x.name, '', ' width="700" height="700" loading="lazy"')}<figcaption>${esc(x.short || x.name)}</figcaption></figure>`).join(''),
+  // Bowl names under the homepage headline. Ordering happens on the order page only.
+  bowlNames: () => { const t = menu.bowls.filter((x) => x.available).map((x) => esc((x.short || x.name).toLowerCase())); const l = t.slice(0, -1).join(', ') + ' or ' + t[t.length - 1]; return l[0].toUpperCase() + l.slice(1); },
 
   // Homepage + Markets page: this week's markets (wrapped so the live site can swap them in)
   ...Object.fromEntries(Object.entries(scheduleBlocks(schedule, markets)).map(([k, f]) => [k, f])),

@@ -271,10 +271,10 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 
 .gallery { padding: 60px 0 68px; }
 .gallery h2 { font-size: clamp(48px, 7.4vw, 96px); }
-.gallery-lede { margin: 14px 0 28px; font-size: 20px; font-weight: 600; color: var(--lime); }
+.gallery-lede { max-width: 40em; text-wrap: pretty; margin: 14px 0 28px; font-size: 20px; font-weight: 600; color: var(--lime); }
 .gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 20px; }
 .gallery figure { margin: 0; }
-.gallery img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); }
+.gallery img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius); }
 .gallery figcaption { margin-top: 12px; font: 800 28px/1.05 var(--display); }
 .gallery .day-choice { margin-top: 44px; }
 .gallery .day-choice-title { font-size: 24px; }
