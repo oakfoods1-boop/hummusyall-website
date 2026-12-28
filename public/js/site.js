@@ -119,7 +119,7 @@
     var fmt = function (d, o) { return new Date(d + 'T12:00:00').toLocaleDateString('en-US', o); };
     var hero = function (eyebrow, word, detail) {
       $('[data-hero-eyebrow]').textContent = eyebrow;
-      var w = $('[data-hero-word]'); w.textContent = word;
+      var w = $('[data-hero-word]'); w.textContent = word; w.hidden = !word;
       $('[data-hero-detail]').textContent = detail;
     };
     var photo = $('[data-hero-photo]'), video = $('[data-hero-video]');
@@ -133,10 +133,8 @@
         document.body.classList.add('hero-ready');
         return;
       }
-      var first = x.days[0], date = fmt(first, { month: 'long', day: 'numeric' }), far = isFar(first);
       var town = HY.site.pickupLocation.replace(/, NC$/, ''), dOnly = x.holiday && x.holiday.deliveryOnly;
-      hero('Next fresh hummus' + (far ? ': ' + fmt(first, { weekday: 'long' }) : ''), far ? date : dayLabel(first),
-        (far ? '' : date + (x.window ? ', ' : '. ')) + (x.window ? x.window + '. ' : '') + 'Choose your day to order:');
+      hero('Next fresh hummus: choose your day', '', x.window ? 'Delivery and pickup are ' + x.window + '.' : '');
       var orderUrl = function (d) { return BASE + 'order/?day=' + d; };
       $$('[data-day-links]').forEach(function (el) {
         el.innerHTML = x.days.map(function (d) {
