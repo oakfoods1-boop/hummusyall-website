@@ -351,7 +351,7 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
   .next { order: 2; margin-top: 0; }
 }
 @media (max-width: 600px) {
-  .who h1 { font-size: clamp(33px, 10.7vw, 64px); }
+  .who h1 { font-size: clamp(30px, 10.2vw, 60px); }
   .who p { margin-top: 12px; font-size: 18px; }
   .nav { width: 100%; justify-content: space-between; gap: 0 6px; font-size: clamp(14px, 4vw, 16px); }
   .home-hero { padding-top: 24px; }
