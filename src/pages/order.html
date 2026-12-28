@@ -11,10 +11,10 @@
       <div class="note" data-orders-closed hidden></div>
       <div class="note note-extra" data-extras-note hidden></div>
 
-      <fieldset class="fulfil day-pick day-main" data-day-pick hidden>
-        <legend>Which day?</legend>
+      <div class="fulfil day-pick day-main" role="group" aria-labelledby="day-title" data-day-pick hidden>
+        <p class="fulfil-title" id="day-title">Which day?</p>
         <div class="fulfil-options" data-day-options></div>
-      </fieldset>
+      </div>
 
       <p class="note"><strong>We deliver only around the Triangle, NC:</strong> {{deliveryTowns}}. We don't ship. Anyone can pick up in Cary.</p>
 
@@ -48,8 +48,8 @@
         <h2>Your order</h2>
         <p class="muted" data-empty>No bowls yet. Tap + to add.</p>
         <div class="summary-lines" data-lines></div>
-        <fieldset class="fulfil" data-fulfil>
-          <legend>How would you like your order?</legend>
+        <div class="fulfil" role="group" aria-labelledby="mode-title" data-fulfil>
+          <p class="fulfil-title" id="mode-title">How would you like your order?</p>
           <div class="fulfil-options">
             <button type="button" class="fulfil-opt" aria-pressed="false" data-mode="delivery">
               <strong>Delivery</strong><span>$8<span data-next-day></span></span>
@@ -64,7 +64,7 @@
             <p class="zip-msg" data-zip-msg aria-live="polite"></p>
           </div>
           <p class="fulfil-note" data-mode-note hidden></p>
-        </fieldset>
+        </div>
         <div class="field note-field">
           <label for="o-note">Comments or special requests <span class="muted">(optional)</span></label>
           <textarea id="o-note" data-order-note rows="3" maxlength="250" placeholder="e.g. gate code, leave it by the side door, call when you arrive"></textarea>

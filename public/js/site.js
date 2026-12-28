@@ -62,7 +62,7 @@
     var today = iso(nowInNC()), t = nowInNC(); t.setDate(t.getDate() + 1);
     var d = new Date(isoDay + 'T12:00:00');
     var name = isoDay === today ? 'Today' : isoDay === iso(t) ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'long' });
-    var date = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    var date = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).replace(' ', '\u00a0');   // keep "Jan 8" on one line
     return longForm ? name + ', ' + date : isFar(isoDay) ? name + ' ' + date : name;   // "Friday" alone would read as this Friday
   }
   var extrasPromise = (HY.site && HY.site.ordersOpen === false) ? Promise.resolve(null)
@@ -325,6 +325,10 @@
       if (bar) { bar.hidden = count === 0; document.body.classList.toggle('has-bar', count > 0); $('[data-bar-count]').textContent = count + (count === 1 ? ' item' : ' items'); $('[data-bar-total]').textContent = '$' + total.toFixed(2); }
       save();
     };
+    // The "Review order" bar steps aside once the order summary is on screen, so it never covers the checkout button.
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (en) {
+      document.body.classList.toggle('at-summary', en[en.length - 1].isIntersecting);
+    }, { rootMargin: '0px 0px -140px 0px' }).observe($('#summary'));
     var closedEl = $('[data-orders-closed]');
     if (closedEl && (HY.site.ordersOpen === false || (!next && !openDaysOnly))) { closedEl.hidden = false; closedEl.textContent = HY.site.ordersClosedMessage; }
 
