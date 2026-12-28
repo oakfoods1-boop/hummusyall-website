@@ -119,7 +119,7 @@
     var fmt = function (d, o) { return new Date(d + 'T12:00:00').toLocaleDateString('en-US', o); };
     var hero = function (eyebrow, word, detail) {
       $('[data-hero-eyebrow]').textContent = eyebrow;
-      var w = $('[data-hero-word]'); w.textContent = word; w.style.setProperty('--len', Math.max(7, word.length + 0.7 * (word.match(/[mw]/gi) || []).length));  // M and W are wide letters
+      var w = $('[data-hero-word]'); w.textContent = word;
       $('[data-hero-detail]').textContent = detail;
     };
     var photo = $('[data-hero-photo]'), video = $('[data-hero-video]');
@@ -136,8 +136,7 @@
       var first = x.days[0], date = fmt(first, { month: 'long', day: 'numeric' }), far = isFar(first);
       var town = HY.site.pickupLocation.replace(/, NC$/, ''), dOnly = x.holiday && x.holiday.deliveryOnly;
       hero('Next fresh hummus' + (far ? ': ' + fmt(first, { weekday: 'long' }) : ''), far ? date : dayLabel(first),
-        (far ? '' : date + (x.window ? ', ' : '. ')) + (x.window ? x.window + '. ' : '') +
-        'Delivered around the Triangle, NC' + (dOnly ? '.' : ' or free pickup in ' + town + '.'));
+        (far ? '' : date + (x.window ? ', ' : '. ')) + (x.window ? x.window + '. ' : '') + 'Choose your day to order:');
       var orderUrl = function (d) { return BASE + 'order/?day=' + d; };
       $$('[data-day-links]').forEach(function (el) {
         el.innerHTML = x.days.map(function (d) {

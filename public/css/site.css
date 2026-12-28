@@ -261,8 +261,15 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 .home-hero-media img, .home-hero-media video { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); }
 /* Wait (briefly) for the open days instead of flashing the general headline; it shows anyway after 2 seconds. */
 @keyframes hero-late { to { visibility: visible; } }
-.home-hero { visibility: hidden; animation: hero-late 0s 2s forwards; }
-.hero-ready .home-hero { visibility: visible; animation: none; }
+.who h1 { font-size: clamp(56px, 7.6vw, 104px); }
+.who p { margin-top: 18px; font-size: 20px; font-weight: 500; max-width: 31em; text-wrap: pretty; }
+.next { margin-top: 28px; }
+.next-line span { display: block; font-weight: 700; font-size: 18px; }
+.next-line strong { display: block; font: 900 clamp(48px, 5vw, 64px)/.95 var(--display); text-transform: uppercase; margin-top: 4px; }
+.next-detail { margin-top: 8px; font-weight: 600; }
+.next .day-choice { margin-top: 14px; }
+.next, .home-hero-media { visibility: hidden; animation: hero-late 0s 2s forwards; }
+.hero-ready .next, .hero-ready .home-hero-media { visibility: visible; animation: none; }
 
 .day-choice { margin-top: 26px; }
 .day-choice[hidden], .home-hero .btn[hidden] { display: none; }
@@ -335,7 +342,16 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
   .home-hero-media { flex: none; width: 100%; max-width: 480px; }
   .big-word { font-size: min(176px, calc((100vw - 2 * clamp(18px, 4vw, 40px)) / (var(--len, 9) * .475))); }
 }
+@media (max-width: 900px) {
+  .home-hero-text { display: contents; }
+  .home-hero { gap: 22px; }
+  .home-hero-media { order: 1; max-width: none; }
+  .home-hero-media img, .home-hero-media video { aspect-ratio: 8 / 5; object-position: center 70%; }
+  .next { order: 2; margin-top: 0; }
+}
 @media (max-width: 600px) {
+  .who h1 { font-size: clamp(46px, 15vw, 66px); }
+  .who p { margin-top: 12px; font-size: 18px; }
   .nav { width: 100%; justify-content: space-between; gap: 0 6px; font-size: clamp(14px, 4vw, 16px); }
   .home-hero { padding-top: 24px; }
   .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
