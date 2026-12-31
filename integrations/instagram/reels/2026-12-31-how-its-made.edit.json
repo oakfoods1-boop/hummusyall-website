@@ -1,0 +1,71 @@
+{
+ "style": "pop",
+ "transition": 0.3,
+ "music": "integrations/instagram/music/mediterranean-dance.mp3",
+ "shots": [
+  {
+   "src": "inbox/2026-12-31-a/IMG_7838.mp4",
+   "start": 0.3,
+   "dur": 2.6,
+   "text": "HOW YOUR BOWL GETS MADE",
+   "style": "bold",
+   "textPos": "high"
+  },
+  {
+   "src": "inbox/2026-12-31-a/IMG_7824.mp4",
+   "start": 14.0,
+   "dur": 2.3,
+   "text": "It starts with chickpeas"
+  },
+  {
+   "src": "inbox/2026-12-31-a/IMG_7832.mp4",
+   "start": 2.0,
+   "dur": 2.3,
+   "text": "Creamy hummus"
+  },
+  {
+   "src": "inbox/2026-12-31-a/IMG_7829.mp4",
+   "start": 8.0,
+   "dur": 2.2,
+   "text": "Mushrooms, sautéed"
+  },
+  {
+   "src": "inbox/2026-12-31-a/IMG_7830.mp4",
+   "start": 1.0,
+   "dur": 2.2,
+   "text": "Peppers for the green schug",
+   "textPos": "high"
+  },
+  {
+   "src": "inbox/2026-12-31-a/IMG_7837.mp4",
+   "start": 1.0,
+   "dur": 2.2,
+   "text": "Bowl after bowl"
+  },
+  {
+   "src": "inbox/2026-12-31-a/IMG_7841.mp4",
+   "start": 3.0,
+   "dur": 2.3,
+   "text": "Tangy tahini sauce on every one",
+   "style": "editorial"
+  },
+  {
+   "src": "inbox/2026-12-31-a/IMG_7839.mp4",
+   "start": 5.2,
+   "dur": 2.2,
+   "text": "Topped fresh"
+  },
+  {
+   "src": "inbox/2026-12-31-a/IMG_7840.mp4",
+   "start": 2.4,
+   "dur": 2.3,
+   "text": "Sealed and ready",
+   "textPos": "high"
+  }
+ ],
+ "end": {
+  "title": "Fresh bowls are back the week of Jan 4. Preorder for delivery or pickup.",
+  "url": "hummusyall.com",
+  "dur": 3.2
+ }
+}
